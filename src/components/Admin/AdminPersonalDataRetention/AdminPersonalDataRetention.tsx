@@ -1,24 +1,23 @@
-import { useAppDispatch } from '@/hooks/common';
+import {
+  useConfirmPersonalDataRetentionMutation,
+  useGetPersonalDataRetentionProjectsQuery,
+} from '@/api/personalDataRetentionApi';
+import { useAppDispatch, useAppSelector } from '@/hooks/common';
 import useConfirmDialog from '@/hooks/useConfirmDialog';
 import {
   IPersonalDataRetentionProject,
   IPersonalDataSummary,
 } from '@/interfaces/personalDataRetentionInterfaces';
 import { clearLoading, setLoading } from '@/reducers/loaderSlice';
+import { selectUser } from '@/reducers/authSlice';
 import { notifyError, notifySuccess } from '@/reducers/notificationSlice';
-import {
-  confirmPersonalDataRetention,
-  getPersonalDataRetentionProjects,
-} from '@/services/personalDataRetentionServices';
 import { dateStringToMoment } from '@/utils/dates';
 import { Button, ButtonVariant, Table } from 'hds-react';
 import { TFunction } from 'i18next';
-import { memo, useCallback, useEffect, useMemo, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
 const TRANSLATION_PREFIX = 'adminFunctions.personaldataretention';
-
-type LoadState = 'loading' | 'loaded' | 'error';
 
 const summaryKeys: Array<keyof IPersonalDataSummary> = [
   'projectPersons',
@@ -98,32 +97,29 @@ const AdminPersonalDataRetention = () => {
   const { t } = useTranslation();
   const dispatch = useAppDispatch();
   const { isConfirmed } = useConfirmDialog();
-  const [projects, setProjects] = useState<Array<IPersonalDataRetentionProject>>([]);
-  const [loadState, setLoadState] = useState<LoadState>('loading');
+  const user = useAppSelector(selectUser);
+  // After a page refresh the user is not loaded yet, and the axios interceptor
+  // cancels any request made before that; wait for the user instead.
+  const {
+    data: projects = [],
+    isSuccess,
+    isError,
+  } = useGetPersonalDataRetentionProjectsQuery(undefined, {
+    skip: !user,
+    refetchOnMountOrArgChange: true,
+  });
+  const [confirmPersonalDataRetention] = useConfirmPersonalDataRetentionMutation();
 
   useEffect(() => {
-    let cancelled = false;
-    getPersonalDataRetentionProjects()
-      .then((res) => {
-        if (cancelled) return;
-        setProjects(res);
-        setLoadState('loaded');
-      })
-      .catch(() => {
-        if (cancelled) return;
-        setLoadState('error');
-        dispatch(
-          notifyError({
-            message: 'personalDataRetentionLoadError',
-            type: 'notification',
-            title: 'undefined',
-          }),
-        );
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [dispatch]);
+    if (!isError) return;
+    dispatch(
+      notifyError({
+        message: 'personalDataRetentionLoadError',
+        type: 'notification',
+        title: 'undefined',
+      }),
+    );
+  }, [isError, dispatch]);
 
   const handleRemove = useCallback(
     async (project: IPersonalDataRetentionProject) => {
@@ -139,8 +135,7 @@ const AdminPersonalDataRetention = () => {
 
       dispatch(setLoading({ text: 'Remove personal data', id: 'remove-personal-data' }));
       try {
-        await confirmPersonalDataRetention(project.projectId);
-        setProjects((current) => current.filter((p) => p.projectId !== project.projectId));
+        await confirmPersonalDataRetention(project.projectId).unwrap();
         dispatch(
           notifySuccess({
             message: 'personalDataRemoved',
@@ -162,7 +157,7 @@ const AdminPersonalDataRetention = () => {
       }
       dispatch(clearLoading('remove-personal-data'));
     },
-    [dispatch, isConfirmed, t],
+    [confirmPersonalDataRetention, dispatch, isConfirmed, t],
   );
 
   const cols = useMemo(() => getTableColumns(t, handleRemove), [t, handleRemove]);
@@ -170,15 +165,15 @@ const AdminPersonalDataRetention = () => {
   return (
     <div data-testid="admin-personaldataretention">
       <p>{t(`${TRANSLATION_PREFIX}.info`)}</p>
-      {loadState === 'error' && (
+      {isError && (
         <p data-testid="personal-data-retention-load-error">
           {t(`${TRANSLATION_PREFIX}.loadError`)}
         </p>
       )}
-      {loadState === 'loaded' && projects.length === 0 && (
+      {isSuccess && projects.length === 0 && (
         <p data-testid="personal-data-retention-empty">{t(`${TRANSLATION_PREFIX}.empty`)}</p>
       )}
-      {loadState === 'loaded' && projects.length > 0 && (
+      {isSuccess && projects.length > 0 && (
         <Table
           cols={cols}
           rows={projects}
