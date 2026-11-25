@@ -12,7 +12,10 @@ import { useAppSelector } from '@/hooks/common';
 import { selectPlanningClasses, selectPlanningSubClasses } from '@/reducers/classSlice';
 import { useEffect } from 'react';
 import { skipToken } from '@reduxjs/toolkit/query';
-import { infraInvestmentTemplateProject } from '@/components/Project/ProjectTalpa/templateProjectOptions';
+import {
+  infraInvestmentTemplateProject,
+  preConstructionTemplateProjectOptions,
+} from '@/components/Project/ProjectTalpa/templateProjectOptions';
 import { InvestmentProfile } from '@/components/Project/ProjectTalpa/investmentProfile';
 import { useGetTalpaProjectOpeningByProjectQuery } from '@/api/talpaApi';
 import { addYears, formatDateToHds } from '@/utils/dates';
@@ -58,12 +61,11 @@ const buildAssetClassOption = (assetClass: ITalpaAssetClass): IProjectTalpaForm[
   value: assetClass.id,
 });
 
-const buildTempateProjectOption = (
-  templateProject: string,
-): IProjectTalpaForm['templateProject'] => ({
-  label: templateProject,
-  value: templateProject,
-});
+const buildTempateProjectOption = (templateProject: string): IProjectTalpaForm['templateProject'] =>
+  preConstructionTemplateProjectOptions.find((option) => option.value === templateProject) ?? {
+    label: templateProject,
+    value: templateProject,
+  };
 
 const buildReadinessOption = (readiness: string): IProjectTalpaForm['readiness'] => ({
   label: readiness,

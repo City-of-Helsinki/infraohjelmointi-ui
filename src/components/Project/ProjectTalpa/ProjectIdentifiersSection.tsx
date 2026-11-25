@@ -1,7 +1,7 @@
 import { FormSectionTitle, SelectField, TextField } from '@/components/shared';
 import { getFieldProps } from './ProjectTalpaForm';
 import { useTranslation } from 'react-i18next';
-import { validateMaxLength, validateRequired } from '@/utils/validation';
+import { validateMaxLength, validateRequired, validateRequiredSelect } from '@/utils/validation';
 import { useFormContext } from 'react-hook-form';
 import { BudgetItemNumber } from './budgetItemNumber';
 import { useGetTalpaProjectRangesQuery, useGetTalpaProjectTypesQuery } from '@/api/talpaApi';
@@ -155,7 +155,7 @@ export default function ProjectIdentifiersSection() {
           {...getFieldProps('templateProject')}
           options={preConstructionTemplateProjectOptions}
           shouldTranslate={false}
-          rules={{ ...validateRequired('templateProject', t) }}
+          rules={{ ...validateRequiredSelect('templateProject', t) }}
           size="full"
         />
       )}

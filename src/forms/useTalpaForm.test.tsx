@@ -336,7 +336,8 @@ describe('useTalpaForm', () => {
     const values = result.current.getValues();
 
     expect(values.templateProject).toEqual({
-      label: '2814E00012',
+      label:
+        '2814E00012 Malli, Esirakentaminen Tek, tulosyksikkö 2811200, kustannuspaikka 28112000',
       value: '2814E00012',
     });
     expect(values.projectNumberRange).toEqual({
