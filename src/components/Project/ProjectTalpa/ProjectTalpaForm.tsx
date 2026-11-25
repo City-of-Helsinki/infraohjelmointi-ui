@@ -20,8 +20,6 @@ import {
   usePatchTalpaProjectOpeningMutation,
   usePostTalpaProjectOpeningMutation,
 } from '@/api/talpaApi';
-import { BudgetItemNumber } from './budgetItemNumber';
-import { IOption } from '@/interfaces/common';
 import { downloadExcel } from '@/services/talpaServices';
 import { saveAs } from 'file-saver';
 import { IProject } from '@/interfaces/projectInterfaces';
@@ -52,10 +50,12 @@ export function mapTalpaFormToRequest(
   requestType: 'create' | 'update',
   projectId: string | undefined,
 ): ITalpaProjectOpeningRequest {
+  // Infra investment uses a text field (string), pre-construction a select (IOption).
+  // Always send the code, never the descriptive option label: the API caps it at 50 chars.
   const templateProject =
-    formData.budgetItemNumber === BudgetItemNumber.InfraInvestment
-      ? (formData.templateProject as string)
-      : (formData.templateProject as IOption).label;
+    typeof formData.templateProject === 'string'
+      ? formData.templateProject
+      : (formData.templateProject?.value ?? '');
 
   return {
     subject: requestType === 'create' ? TalpaSubject.Uusi : TalpaSubject.Muutos,
