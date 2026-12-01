@@ -123,6 +123,7 @@ export interface IProjectProgrammeLinkFormItem {
   contentType?: number;
   objectId?: string;
   value: string;
+  description?: string;
 }
 
 export interface IProjectProgrammeForm {

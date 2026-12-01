@@ -3,7 +3,9 @@ import { useFieldArray, useFormContext } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { Button, ButtonVariant, IconPlus, Link } from 'hds-react';
 import LinkField from '@/components/shared/LinkField';
+import TextAreaField from '@/components/shared/TextAreaField';
 import type { IProjectProgrammeForm } from '@/interfaces/projectProgrammeInterfaces';
+import { toSafeUrl } from '@/utils/urlUtils';
 import { ProjectProgrammeSectionId } from './sections/projectProgrammeSections';
 import { FormMode } from '@/interfaces/formInterfaces';
 
@@ -17,7 +19,7 @@ function ProjectProgrammeLinksField({
   mode = 'edit',
 }: Readonly<IProjectProgrammeLinksFieldProps>) {
   const { t } = useTranslation();
-  const { control } = useFormContext<IProjectProgrammeForm>();
+  const { control, getValues } = useFormContext<IProjectProgrammeForm>();
   const { fields, append } = useFieldArray({
     control,
     name: `${section}.links`,
@@ -36,21 +38,38 @@ function ProjectProgrammeLinksField({
       </div>
       {fields.map((field, index) => {
         if (mode === 'view') {
+          const href = toSafeUrl(field.value);
           return field.value ? (
             <div key={field.formId} className="mb-4">
-              <Link href={field.value} external openInNewTab>
-                {field.value}
-              </Link>
+              {href ? (
+                <Link href={href} external openInNewTab={href.startsWith('http')}>
+                  {field.value}
+                </Link>
+              ) : (
+                <span>{field.value}</span>
+              )}
+              {field.description && <p className="whitespace-pre-wrap">{field.description}</p>}
             </div>
           ) : null;
         }
 
         return (
-          <LinkField<IProjectProgrammeForm>
-            key={field.formId}
-            name={`${section}.links.${index}.value`}
-            label={`${t('projectProgrammeForm.linkLabel')} ${index + 1}`}
-          />
+          <div key={field.formId}>
+            <LinkField<IProjectProgrammeForm>
+              name={`${section}.links.${index}.value`}
+              label={`${t('projectProgrammeForm.linkLabel')} ${index + 1}`}
+            />
+            <TextAreaField
+              name={`${section}.links.${index}.description`}
+              label={`${t('projectProgrammeForm.linkDescription')} ${index + 1}`}
+              rules={{
+                validate: (value) =>
+                  !value?.trim() ||
+                  !!getValues(`${section}.links.${index}.value`)?.trim() ||
+                  t('projectProgrammeForm.linkRequiredForDescription'),
+              }}
+            />
+          </div>
         );
       })}
       {mode === 'edit' && (
@@ -59,7 +78,7 @@ function ProjectProgrammeLinksField({
             type="button"
             variant={ButtonVariant.Secondary}
             iconStart={<IconPlus />}
-            onClick={() => append({ value: '' })}
+            onClick={() => append({ value: '', description: '' })}
           >
             {t('projectProgrammeForm.addNewLink')}
           </Button>

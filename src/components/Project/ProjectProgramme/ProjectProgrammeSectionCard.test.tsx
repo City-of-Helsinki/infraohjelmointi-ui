@@ -68,7 +68,13 @@ describe('ProjectProgrammeSectionCard readonly sections', () => {
       briefProjectProgramme: true,
       basicInfo: {
         summary: 'Saved summary',
-        links: [{ value: 'https://example.com' }],
+        links: [
+          { value: 'www.news.com', description: 'News description' },
+          { value: 'https://hel.fi' },
+          { value: 'pw:some-link' },
+          { value: 'ftp://example.com' },
+          { value: 'javascript:alert(1)', description: 'Unsafe link' },
+        ],
       },
     };
 
@@ -79,7 +85,21 @@ describe('ProjectProgrammeSectionCard readonly sections', () => {
     });
 
     expect(screen.getByText('Saved summary')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /https:\/\/example\.com/ })).toBeInTheDocument();
+    expect(screen.getByText('www.news.com')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /www\.news\.com/ })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /https:\/\/hel\.fi/ })).toHaveAttribute(
+      'href',
+      'https://hel.fi/',
+    );
+    expect(screen.getByRole('link', { name: /pw:some-link/ })).toHaveAttribute(
+      'href',
+      'pw:some-link',
+    );
+    expect(screen.getByText('ftp://example.com')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /ftp:/ })).not.toBeInTheDocument();
+    expect(screen.getByText('News description')).toBeInTheDocument();
+    expect(screen.getByText('Unsafe link')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /javascript:/ })).not.toBeInTheDocument();
   });
 
   it('hides readonly accordion when section data is missing', async () => {

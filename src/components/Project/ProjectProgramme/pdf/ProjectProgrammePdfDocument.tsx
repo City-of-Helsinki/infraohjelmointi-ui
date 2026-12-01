@@ -2,7 +2,8 @@ import { Document, Image, Link, Page, Text, View } from '@react-pdf/renderer';
 import { t } from 'i18next';
 import DocumentHeader from '@/components/Report/PdfReports/reportHeaders/DocumentHeader';
 import { getFieldsForSection } from '../sections/projectProgrammeSectionFields';
-import { formatPdfValue, getPdfLinks, isSafeHttpUrl } from './projectProgrammePdfUtils';
+import { formatPdfValue, getPdfLinks } from './projectProgrammePdfUtils';
+import { toSafeUrl } from '@/utils/urlUtils';
 import { styles } from './pdfStyleSheet';
 import type {
   IProjectProgrammePdfDocumentProps,
@@ -81,15 +82,21 @@ function ProjectProgrammePdfDocument({
             {t('projectProgrammeForm.links')}
           </Text>
           {links.length === 0 && <Text>{formatPdfValue(null)}</Text>}
-          {links.map((link, index) =>
-            isSafeHttpUrl(link) ? (
-              <Link key={`${link}-${index}`} src={link} style={styles.link}>
-                {link}
-              </Link>
-            ) : (
-              <Text key={`${link}-${index}`}>{link}</Text>
-            ),
-          )}
+          {links.map((link, index) => {
+            const href = toSafeUrl(link.value);
+            return (
+              <View key={`${link.value}-${index}`}>
+                {href ? (
+                  <Link src={href} style={styles.link}>
+                    {link.value}
+                  </Link>
+                ) : (
+                  <Text>{link.value}</Text>
+                )}
+                {link.description && <Text>{link.description}</Text>}
+              </View>
+            );
+          })}
         </View>
       </View>
     );

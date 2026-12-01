@@ -20,6 +20,7 @@ import {
 import {
   IProjectProgrammeForm,
   IProjectProgrammeFormProps,
+  IProjectProgrammeLinkFormItem,
 } from '@/interfaces/projectProgrammeInterfaces';
 import type { FieldNamesMarkedBoolean } from 'react-hook-form';
 import DesignCriteriaSection from './sections/DesignCriteriaSection';
@@ -78,12 +79,20 @@ export function pickChangedLinks(
   formSection: ProjectProgrammeSectionId,
   formData: IProjectProgrammeForm,
   dirtyFields: DirtyFields[ProjectProgrammeSectionId] | undefined,
-): string[] | undefined {
+): IProjectProgrammeLinkFormItem[] | undefined {
   if (!dirtyFields?.links) {
     return undefined;
   }
 
-  return formData[formSection]?.links?.map((link) => link.value.trim()).filter(Boolean) ?? [];
+  return (
+    formData[formSection]?.links
+      ?.map((link) => {
+        const value = link.value.trim();
+        const description = link.description?.trim();
+        return description ? { value, description } : { value };
+      })
+      .filter((link) => link.value) ?? []
+  );
 }
 
 function ProjectProgrammeForm({
@@ -101,6 +110,7 @@ function ProjectProgrammeForm({
   const {
     handleSubmit,
     getValues,
+    trigger,
     formState: { isDirty, dirtyFields },
   } = formMethods;
   const [postProjectProgrammeSection] = usePostProjectProgrammeSectionMutation();
@@ -311,7 +321,11 @@ function ProjectProgrammeForm({
                 variant={ButtonVariant.Secondary}
                 type="button"
                 disabled={!isDirty}
-                onClick={() => submitDraft(getValues(), activeSection)}
+                onClick={async () => {
+                  if (await trigger(`${activeSection}.links`)) {
+                    await submitDraft(getValues(), activeSection);
+                  }
+                }}
               >
                 {t('projectProgrammeForm.saveDraft')}
               </Button>

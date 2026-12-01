@@ -18,14 +18,12 @@ export function formatPdfValue(value: unknown): string {
   return EMPTY_PDF_VALUE;
 }
 
-export function getPdfLinks(links?: IProjectProgrammeLinkFormItem[] | null): string[] {
+export function getPdfLinks(
+  links?: IProjectProgrammeLinkFormItem[] | null,
+): IProjectProgrammeLinkFormItem[] {
   return (links ?? [])
-    .map((link) => link.value?.trim())
-    .filter((value): value is string => !!value);
-}
-
-export function isSafeHttpUrl(value: string): boolean {
-  return /^https?:\/\//i.test(value);
+    .filter((link) => !!link.value?.trim())
+    .map((link) => ({ ...link, value: link.value.trim() }));
 }
 
 export function getProjectProgrammePdfFileName(

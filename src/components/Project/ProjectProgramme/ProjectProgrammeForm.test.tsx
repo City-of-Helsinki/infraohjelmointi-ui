@@ -453,10 +453,10 @@ describe('ProjectProgrammeForm save logic', () => {
       { links: [{ value: true }] },
     );
 
-    expect(links).toEqual(['https://one.fi', 'https://two.fi']);
+    expect(links).toEqual([{ value: 'https://one.fi' }, { value: 'https://two.fi' }]);
   });
 
-  it('shows a newly entered programme link after blur and hides it on refocus', async () => {
+  it('shows a clickable link and allows editing in the field', async () => {
     const user = userEvent.setup();
 
     await act(async () =>
@@ -483,18 +483,148 @@ describe('ProjectProgrammeForm save logic', () => {
     const input = screen.getByRole('textbox', { name: 'projectProgrammeForm.linkLabel 2' });
     await user.type(input, 'https://new-link.fi');
 
-    expect(screen.queryByRole('link', { name: /https:\/\/new-link\.fi/ })).not.toBeInTheDocument();
-
+    expect(input).toHaveValue('https://new-link.fi');
     await user.click(screen.getByDisplayValue('Initial project'));
-
     expect(screen.getByRole('link', { name: /https:\/\/new-link\.fi/ })).toHaveAttribute(
       'href',
       'https://new-link.fi/',
     );
-
-    await user.click(input);
-
+    fireEvent.focus(input);
     expect(screen.queryByRole('link', { name: /https:\/\/new-link\.fi/ })).not.toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'projectProgrammeForm.linkLabel 2' })).toHaveValue(
+      'https://new-link.fi',
+    );
+  });
+
+  it('saves a scheme-less link with its description and keeps other descriptions', async () => {
+    const user = userEvent.setup();
+    const formData: IProjectProgrammeForm = {
+      ...baseFormData,
+      basicInfo: {
+        ...baseFormData.basicInfo,
+        links: [{ value: 'https://old-link.fi', description: 'Existing description' }],
+      },
+    };
+    await act(async () =>
+      renderWithProviders(
+        <Route
+          path="/project/project-1/project-programme"
+          element={
+            <ProjectProgrammeForm
+              projectProgrammeId="programme-1"
+              activeSection="basicInfo"
+              effectiveProjectProgramme={formData}
+              briefProgramme={false}
+              isProjectProgrammeComplete={false}
+              onClose={vi.fn()}
+            />
+          }
+        />,
+        {},
+        { route: '/project/project-1/project-programme' },
+      ),
+    );
+    expect(screen.getByDisplayValue('Existing description')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'projectProgrammeForm.addNewLink' }));
+    await user.type(
+      screen.getByRole('textbox', { name: 'projectProgrammeForm.linkLabel 2' }),
+      'www.news.com',
+    );
+    await user.type(
+      screen.getByRole('textbox', { name: 'projectProgrammeForm.linkDescription 2' }),
+      'News',
+    );
+    expect(screen.queryByRole('link', { name: /www\.news\.com/ })).not.toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'projectProgrammeForm.linkLabel 2' })).toHaveValue(
+      'www.news.com',
+    );
+    await user.click(screen.getByRole('button', { name: 'projectProgrammeForm.saveDraft' }));
+    await waitFor(() =>
+      expect(mockPatchProjectProgrammeSection).toHaveBeenCalledWith({
+        id: 'programme-1',
+        section: 'basic-info',
+        data: {
+          links: [
+            { value: 'https://old-link.fi', description: 'Existing description' },
+            { value: 'www.news.com', description: 'News' },
+          ],
+        },
+      }),
+    );
+  });
+
+  it('blocks draft saving when a description has no link', async () => {
+    const user = userEvent.setup();
+    await act(async () =>
+      renderWithProviders(
+        <Route
+          path="/project/project-1/project-programme"
+          element={
+            <ProjectProgrammeForm
+              projectProgrammeId="programme-1"
+              activeSection="basicInfo"
+              effectiveProjectProgramme={baseFormData}
+              briefProgramme={false}
+              isProjectProgrammeComplete={false}
+              onClose={vi.fn()}
+            />
+          }
+        />,
+        {},
+        { route: '/project/project-1/project-programme' },
+      ),
+    );
+    await user.click(screen.getByRole('button', { name: 'projectProgrammeForm.addNewLink' }));
+    await user.type(
+      screen.getByRole('textbox', { name: 'projectProgrammeForm.linkDescription 2' }),
+      'Description only',
+    );
+    await user.click(screen.getByRole('button', { name: 'projectProgrammeForm.saveDraft' }));
+    expect(
+      await screen.findByText('projectProgrammeForm.linkRequiredForDescription'),
+    ).toBeInTheDocument();
+    expect(mockPatchProjectProgrammeSection).not.toHaveBeenCalled();
+    await user.type(
+      screen.getByRole('textbox', { name: 'projectProgrammeForm.linkLabel 2' }),
+      'www.news.com',
+    );
+    await user.click(screen.getByRole('button', { name: 'projectProgrammeForm.saveDraft' }));
+    await waitFor(() => expect(mockPatchProjectProgrammeSection).toHaveBeenCalled());
+  });
+
+  it('saves a description-only edit to an existing link', async () => {
+    const user = userEvent.setup();
+    await act(async () =>
+      renderWithProviders(
+        <Route
+          path="/project/project-1/project-programme"
+          element={
+            <ProjectProgrammeForm
+              projectProgrammeId="programme-1"
+              activeSection="basicInfo"
+              effectiveProjectProgramme={baseFormData}
+              briefProgramme={false}
+              isProjectProgrammeComplete={false}
+              onClose={vi.fn()}
+            />
+          }
+        />,
+        {},
+        { route: '/project/project-1/project-programme' },
+      ),
+    );
+    await user.type(
+      screen.getByRole('textbox', { name: 'projectProgrammeForm.linkDescription 1' }),
+      'Updated description',
+    );
+    await user.click(screen.getByRole('button', { name: 'projectProgrammeForm.saveDraft' }));
+    await waitFor(() =>
+      expect(mockPatchProjectProgrammeSection).toHaveBeenCalledWith({
+        id: 'programme-1',
+        section: 'basic-info',
+        data: { links: [{ value: 'https://old-link.fi', description: 'Updated description' }] },
+      }),
+    );
   });
 
   it('submits changed fields and links for basic info section', async () => {
@@ -535,7 +665,7 @@ describe('ProjectProgrammeForm save logic', () => {
         section: 'basic-info',
         data: {
           projectName: 'Updated project name',
-          links: ['https://new-link.fi'],
+          links: [{ value: 'https://new-link.fi' }],
         },
       });
     });
@@ -583,7 +713,7 @@ describe('ProjectProgrammeForm save logic', () => {
         section: 'design-criteria',
         data: {
           guidingZoningRegulations: 'Updated zoning regulations',
-          links: ['https://new-design-link.fi'],
+          links: [{ value: 'https://new-design-link.fi' }],
         },
       });
     });
@@ -800,7 +930,7 @@ describe('ProjectProgrammeForm save logic', () => {
         name: /projectProgrammeForm\.relationshipToPublicAreaServices/,
       }),
     ).toHaveValue('Relationship to public area services');
-    expect(screen.getByDisplayValue('https://old-design-link.fi')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /https:\/\/old-design-link\.fi/ })).toBeInTheDocument();
   });
 
   it('does not send anything and closes when nothing was changed', async () => {
@@ -959,7 +1089,7 @@ describe('ProjectProgrammeForm save logic', () => {
         section: 'maintenance-needs',
         data: {
           maintenanceNeeds: 'Updated maintenance needs',
-          links: ['https://new-maintenance-link.fi'],
+          links: [{ value: 'https://new-maintenance-link.fi' }],
         },
       });
     });
@@ -1007,7 +1137,7 @@ describe('ProjectProgrammeForm save logic', () => {
         section: 'interaction-and-related-projects',
         data: {
           collaborationAndExperts: 'Updated collaboration info',
-          links: ['https://new-interaction-link.fi'],
+          links: [{ value: 'https://new-interaction-link.fi' }],
         },
       });
     });
@@ -1140,7 +1270,9 @@ describe('ProjectProgrammeForm save logic', () => {
     expect(screen.getByDisplayValue('Pedestrian traffic info')).toBeInTheDocument();
     expect(screen.getByDisplayValue('Bicycle traffic info')).toBeInTheDocument();
     expect(screen.getByDisplayValue('Accessibility info')).toBeInTheDocument();
-    expect(screen.getByDisplayValue('https://old-traffic-link.fi')).toBeInTheDocument();
+    expect(
+      screen.getByRole('link', { name: /https:\/\/old-traffic-link\.fi/ }),
+    ).toBeInTheDocument();
   });
 
   it('renders saved urban spacing planning criteria values into the fields', async () => {
@@ -1167,7 +1299,7 @@ describe('ProjectProgrammeForm save logic', () => {
     expect(screen.getByDisplayValue('Urban appearance info')).toBeInTheDocument();
     expect(screen.getByDisplayValue('Lighting info')).toBeInTheDocument();
     expect(screen.getByDisplayValue('Greenery info')).toBeInTheDocument();
-    expect(screen.getByDisplayValue('https://old-urban-link.fi')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /https:\/\/old-urban-link\.fi/ })).toBeInTheDocument();
   });
 
   it('renders saved maintenance needs values into the fields', async () => {
@@ -1192,7 +1324,9 @@ describe('ProjectProgrammeForm save logic', () => {
     );
 
     expect(screen.getByDisplayValue('Regular maintenance required')).toBeInTheDocument();
-    expect(screen.getByDisplayValue('https://old-maintenance-link.fi')).toBeInTheDocument();
+    expect(
+      screen.getByRole('link', { name: /https:\/\/old-maintenance-link\.fi/ }),
+    ).toBeInTheDocument();
   });
 
   it('renders saved interaction and related projects values into the fields', async () => {
@@ -1218,7 +1352,9 @@ describe('ProjectProgrammeForm save logic', () => {
 
     expect(screen.getByDisplayValue('Collaboration with experts')).toBeInTheDocument();
     expect(screen.getByDisplayValue('Interaction notes')).toBeInTheDocument();
-    expect(screen.getByDisplayValue('https://old-interaction-link.fi')).toBeInTheDocument();
+    expect(
+      screen.getByRole('link', { name: /https:\/\/old-interaction-link\.fi/ }),
+    ).toBeInTheDocument();
   });
 });
 
