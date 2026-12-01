@@ -25,12 +25,12 @@ vi.mock('@/App', () => ({
 
 const mockedAxios = axios as Mocked<typeof axios>;
 
-const render = async (withUser = true) => {
+const render = async () => {
   const store = setupStore();
   const preloadedState = {
     ...store.getState(),
     planning: { ...store.getState().planning, startYear: 2026 },
-    auth: { ...store.getState().auth, user: withUser ? mockUser.data : null },
+    auth: { ...store.getState().auth, user: mockUser.data },
   };
   return await act(async () =>
     renderWithProviders(<Route path="/" element={<AdminForcedToFrame />} />, { preloadedState }),
@@ -59,14 +59,6 @@ describe('AdminForcedToFrame', () => {
 
     expect(await findByText('adminFunctions.forcedtoframestate.locked')).toBeInTheDocument();
     await waitFor(() => expect(getToggle()).not.toBeDisabled());
-  });
-
-  it('does not fetch the values before the user is loaded', async () => {
-    const { store } = await render(false);
-
-    expect(countGetCalls()).toBe(0);
-    expect(getToggle()).toBeDisabled();
-    expect(store.getState().notifications).toEqual([]);
   });
 
   it('PATCHes the status when toggled and refetches the values', async () => {

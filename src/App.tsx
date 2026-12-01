@@ -166,6 +166,8 @@ const App: FC = () => {
   const dispatch = useAppDispatch();
   const [appDataReady, setAppDataReady] = useState(false);
   const user = useAppSelector(selectUser);
+  // The axios interceptor cancels API requests until a user with AD groups is loaded.
+  const isUserReady = !!user && user.ad_groups.length > 0;
 
   const startYear = useAppSelector(selectStartYear);
 
@@ -185,6 +187,11 @@ const App: FC = () => {
         return;
       }
 
+      if (!isUserReady) {
+        setAppDataReady(false);
+        return;
+      }
+
       dispatch(setLoading({ text: 'Loading app data', id: LOADING_APP_ID }));
       try {
         setAppDataReady(false);
@@ -200,12 +207,12 @@ const App: FC = () => {
       }
     };
     initializeStates().catch(Promise.reject);
-  }, [dispatch, user]);
+  }, [dispatch, user, isUserReady]);
 
   // Changing the startYear in the planning view will trigger a re-fetch of all the planning data
   useEffect(() => {
     // Don't fetch data if maintenance mode is on
-    if (MAINTENANCE_MODE) {
+    if (MAINTENANCE_MODE || !isUserReady) {
       return;
     }
 
@@ -218,7 +225,7 @@ const App: FC = () => {
       dispatch(getSapCostsThunk(yearNow));
       dispatch(getSapCurrentYearThunk(startYear));
     }
-  }, [user, startYear, dispatch, yearNow]);
+  }, [user, isUserReady, startYear, dispatch, yearNow]);
 
   return (
     <div>
@@ -229,34 +236,37 @@ const App: FC = () => {
         <SideBar />
         <div className="app-container">
           <Loader />
-          {appDataReady && (
-            <Routes>
-              <Route path="/project/:projectId?" element={<ProjectView />}>
-                <Route path="basics" element={<ProjectBasics />} />
-                <Route path="new" element={<ProjectBasics />} />
-                <Route path="notes" element={<ProjectNotes />} />
-                <Route path="talpa" element={<ProjectTalpa />} />
-                <Route path="construction-handover" element={<ConstructionHandoverContainer />} />
-                <Route path="project-programme" element={<ProjectProgramme />} />
-              </Route>
-              <Route path="/planning" element={<PlanningView />} />
-              <Route path="/coordination" element={<PlanningView />} />
-              <Route path="/search-results" element={<SearchResultsView />} />
-              <Route path="/reports" element={<ReportsView />} />
-              <Route path="/admin" element={<AdminView />}>
-                <Route path="functions" element={<AdminFunctions />} />
-                <Route path="hashtags" element={<AdminHashtags />} />
-                <Route path="menus" element={<AdminMenus />} />
-                <Route path="forcedtoframestate" element={<AdminForcedToFrame />} />
-              </Route>
-              <Route path="/access-denied" element={<AccessDeniedView />} />
-              <Route path="/auth/helsinki/return" element={<></>}></Route>
-              <Route path="/maintenance" element={<MaintenanceView />} />
-              <Route path="/my-workload" element={<MyWorkloadBaseView />} />
-              <Route path="/" element={<></>}></Route>
-              <Route path="*" element={<ErrorView />} />
-            </Routes>
-          )}
+          <Routes>
+            {appDataReady && (
+              <>
+                <Route path="/project/:projectId?" element={<ProjectView />}>
+                  <Route path="basics" element={<ProjectBasics />} />
+                  <Route path="new" element={<ProjectBasics />} />
+                  <Route path="notes" element={<ProjectNotes />} />
+                  <Route path="talpa" element={<ProjectTalpa />} />
+                  <Route path="construction-handover" element={<ConstructionHandoverContainer />} />
+                  <Route path="project-programme" element={<ProjectProgramme />} />
+                </Route>
+                <Route path="/planning" element={<PlanningView />} />
+                <Route path="/coordination" element={<PlanningView />} />
+                <Route path="/search-results" element={<SearchResultsView />} />
+                <Route path="/reports" element={<ReportsView />} />
+                <Route path="/admin" element={<AdminView />}>
+                  <Route path="functions" element={<AdminFunctions />} />
+                  <Route path="hashtags" element={<AdminHashtags />} />
+                  <Route path="menus" element={<AdminMenus />} />
+                  <Route path="forcedtoframestate" element={<AdminForcedToFrame />} />
+                </Route>
+                <Route path="/my-workload" element={<MyWorkloadBaseView />} />
+                <Route path="*" element={<ErrorView />} />
+              </>
+            )}
+            {/* Routes that must render before (or without) an authorized user */}
+            <Route path="/access-denied" element={<AccessDeniedView />} />
+            <Route path="/auth/helsinki/return" element={<></>}></Route>
+            <Route path="/maintenance" element={<MaintenanceView />} />
+            <Route path="/" element={<></>}></Route>
+          </Routes>
         </div>
       </div>
       {/* Display the custom context menu if the custom 'showContextMenu'-event is triggered */}

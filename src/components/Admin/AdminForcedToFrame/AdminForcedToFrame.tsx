@@ -5,8 +5,6 @@ import { useAppDispatch, useAppSelector } from '@/hooks/common';
 import useConfirmDialog from '@/hooks/useConfirmDialog';
 import { IForcedToFrameDataUpdated, IForcedToFrameState } from '@/interfaces/adminInterfaces';
 import { selectStartYear } from '@/reducers/planningSlice';
-import { selectUser } from '@/reducers/authSlice';
-import { skipToken } from '@reduxjs/toolkit/query';
 import { Button, Fieldset, ToggleButton } from 'hds-react';
 import moment from 'moment';
 import { memo } from 'react';
@@ -27,9 +25,7 @@ const AdminForcedToFrame = () => {
   const { t } = useTranslation();
   const dispatch = useAppDispatch();
   const startYear = useAppSelector(selectStartYear);
-  const user = useAppSelector(selectUser);
-  // The axios interceptor cancels requests until the user is loaded (e.g. on page refresh).
-  const { data, isFetching } = useGetAppStateValuesQuery(user ? undefined : skipToken);
+  const { data, isFetching } = useGetAppStateValuesQuery();
   const [upsertAppStateValue, { isLoading: isUpsertLoading }] = useUpsertAppStateValueMutation();
   const [patchForcedToFrameProjects, { isLoading: isPatchLoading }] =
     usePatchForcedToFrameProjectsMutation();

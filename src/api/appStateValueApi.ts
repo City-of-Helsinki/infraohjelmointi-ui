@@ -54,18 +54,14 @@ export const appStateValueApi = infraohjelmointiApi.injectEndpoints({
         );
         try {
           await queryFulfilled;
-        } catch (err) {
-          const isCanceled =
-            (err as { error?: { data?: unknown } })?.error?.data === 'Request canceled';
-          if (!isCanceled) {
-            dispatch(
-              notifyError({
-                message: 'appDataError',
-                type: 'notification',
-                title: 'loadError',
-              }),
-            );
-          }
+        } catch {
+          dispatch(
+            notifyError({
+              message: 'appDataError',
+              type: 'notification',
+              title: 'loadError',
+            }),
+          );
         } finally {
           dispatch(clearLoading(GET_APP_STATE_VALUES_LOADER_ID));
         }

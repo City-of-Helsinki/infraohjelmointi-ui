@@ -127,11 +127,7 @@ export const getListsThunk = createAsyncThunk('lists/get', async (_, thunkAPI) =
     try {
       return await request();
     } catch (error) {
-      // The axios interceptor cancels requests e.g. when the user is not loaded yet.
-      const isCanceled = (error as { data?: unknown } | undefined)?.data === 'Request canceled';
-      if (!isCanceled) {
-        console.error(`Error getting ${name}: `, error);
-      }
+      console.error(`Error getting ${name}: `, error);
       failedRequests.push({ name, error });
       return [];
     }

@@ -75,19 +75,6 @@ describe('appStateValueApi', () => {
       ]);
       expect(store.getState().loader.isLoading).toBe(false);
     });
-
-    it('does not notify when the request is canceled', async () => {
-      const store = setupStore();
-      // The axios interceptor rejects canceled requests with undefined.
-      mockedAxios.mockRejectedValueOnce(undefined);
-
-      await expect(getAppStateValues(store)).rejects.toEqual({
-        status: undefined,
-        data: 'Request canceled',
-      });
-
-      expect(store.getState().notifications).toEqual([]);
-    });
   });
 
   describe('upsertAppStateValue', () => {
