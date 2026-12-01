@@ -59,7 +59,6 @@ import { isUserOnlyViewer } from './utils/userRoleHelpers';
 import MaintenanceView from './views/Maintenance';
 import { AppDispatch } from './store';
 import AdminForcedToFrame from './components/Admin/AdminForcedToFrame/AdminForcedToFrame';
-import { getAppStateValuesThunk } from './reducers/appStateValueSlice';
 import ProjectTalpa from './components/Project/ProjectTalpa/ProjectTalpa';
 import ConstructionHandoverContainer from './components/Project/ConstructionHandover/ConstructionHandoverContainer';
 import MyWorkloadBaseView from './views/MyWorkloadView/MyWorkloadBaseView';
@@ -192,7 +191,6 @@ const App: FC = () => {
         await dispatch(getListsThunk());
         await dispatch(getHashTagsThunk());
         await dispatch(getCoordinatorNotesThunk());
-        await dispatch(getAppStateValuesThunk());
       } catch (e) {
         console.log('Error getting app data: ', e);
         dispatch(notifyError({ message: 'appDataError', type: 'notification', title: '500' }));

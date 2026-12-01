@@ -14,3 +14,26 @@ export interface IAppStateValue {
   value: boolean;
   updatedDate: string;
 }
+
+export interface IAppStateValueRequest {
+  name: string;
+  value: boolean;
+  id?: string;
+}
+
+export interface IForcedToFrameState {
+  id: string;
+  isOpen: boolean;
+  lastModified: string;
+}
+
+export interface IForcedToFrameDataUpdated {
+  id: string;
+  hasBeenMoved: boolean;
+  lastModified: string;
+}
+
+export interface IAppStateValues {
+  forcedToFrameState: IForcedToFrameState;
+  forcedToFrameDataUpdated: IForcedToFrameDataUpdated;
+}
