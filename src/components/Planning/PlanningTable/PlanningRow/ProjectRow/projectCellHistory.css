@@ -1,8 +1,4 @@
 @reference "../../../../../index.css";
-.cell-history-overlay {
-  @apply absolute inset-0 z-10 cursor-pointer;
-}
-
 .cell-history-popover {
   /* z-[999] keeps the popover above the sticky planning summary header
      (z-[100]); it is portaled to the body so this is the effective layer. */

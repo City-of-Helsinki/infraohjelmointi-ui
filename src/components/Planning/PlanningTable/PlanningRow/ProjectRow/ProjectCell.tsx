@@ -259,7 +259,7 @@ const ProjectCell: FC<IProjectCellProps> = ({
             />
           ))}
         {changeHistoryEnabled && type !== 'none' && (
-          <ProjectCellHistory projectId={id} year={year} />
+          <ProjectCellHistory projectId={id} year={year} anchorRef={cellRef} />
         )}
       </td>
       {selectedYearClass && (
