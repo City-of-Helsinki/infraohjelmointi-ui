@@ -71,13 +71,13 @@ const ProjectCell: FC<IProjectCellProps> = ({
 
   const [projectCellState, setProjectCellState] = useState<IProjectCellState>({
     isReadOnly: true,
-    formValue: parseInt(budget ?? '0'),
+    formValue: Number.parseInt(budget ?? '0'),
   });
 
   // Set the budgets value to a number if it exists
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- render-phase setState breaks useSelector in React 18.2 (facebook/react#25565)
-    setProjectCellState((current) => ({ ...current, formValue: parseInt(budget ?? '0') }));
+    setProjectCellState((current) => ({ ...current, formValue: Number.parseInt(budget ?? '0') }));
   }, [budget]);
 
   const { formValue, isReadOnly } = projectCellState;
@@ -145,7 +145,7 @@ const ProjectCell: FC<IProjectCellProps> = ({
   const handleBlur = useCallback((): void => {
     setProjectCellState((current) => ({ ...current, isReadOnly: !current.isReadOnly }));
     const valueToSave = formValue === '-' ? 0 : formValue;
-    if (valueToSave !== parseInt(budget ?? '0')) {
+    if (valueToSave !== Number.parseInt(budget ?? '0')) {
       updateCell({
         finances: {
           year: startYear,
