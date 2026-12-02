@@ -1,18 +1,23 @@
 import { formattedNumberToNumber } from '@/utils/calculations';
+import { sanitizeIntegerInput } from '@/utils/numericInput';
 import { ChangeEvent, useCallback, useEffect, useMemo, useState } from 'react';
 
-const useNumberInput = (value?: string) => {
+const useNumberInput = (value?: string, { allowNegative = false } = {}) => {
   const [inputValue, setInputValue] = useState<string | number | undefined>(
     formattedNumberToNumber(value),
   );
 
   const parsedValue = useMemo(() => inputValue?.toString(), [inputValue]);
 
-  const onChange = useCallback((e: ChangeEvent<HTMLInputElement>) => {
-    if (!e.target.value.includes(',') && !e.target.value.includes('.')) {
-      setInputValue(e.target.value);
-    }
-  }, []);
+  const onChange = useCallback(
+    (e: ChangeEvent<HTMLInputElement>) => {
+      const sanitized = sanitizeIntegerInput(e.target.value, allowNegative);
+      if (sanitized !== null) {
+        setInputValue(sanitized);
+      }
+    },
+    [allowNegative],
+  );
 
   // Update frame budget when a new value is emitted
   useEffect(() => {

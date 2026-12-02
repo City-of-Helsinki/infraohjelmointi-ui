@@ -315,6 +315,19 @@ describe('MyWorkloadEditDialog', () => {
     expect(mockPatchProject).not.toHaveBeenCalled();
   });
 
+  it('shows a validation error and does not save a non-numeric work quantity', async () => {
+    const { user, getByRole, getByLabelText, findByText } = renderDialog('planning');
+
+    fireEvent.change(getByLabelText(/^myWorkloadView\.table\.workQuantity/), {
+      target: { value: '15a' },
+    });
+
+    await user.click(getByRole('button', { name: 'save' }));
+
+    expect(await findByText('validation.wholeNumber')).toBeInTheDocument();
+    expect(mockPatchProject).not.toHaveBeenCalled();
+  });
+
   it('submits planning payload and maps response values back to onSave', async () => {
     mockPatchProject.mockReturnValueOnce({
       unwrap: () =>
