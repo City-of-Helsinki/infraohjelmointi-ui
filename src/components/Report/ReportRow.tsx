@@ -12,12 +12,14 @@ import './styles.css';
 import './pdfFonts';
 import { separateLocationsIntoHierarchy } from '@/reducers/locationSlice';
 import { IPlanningRowSelections } from '@/interfaces/planningInterfaces';
-import { getCoordinationClasses, getPlanningClasses } from '@/services/classServices';
-import { getCoordinatorGroups, getPlanningGroups } from '@/services/groupServices';
-import { getCoordinatorLocations, getPlanningLocations } from '@/services/locationServices';
+import { classApi } from '@/api/classApi';
+import { useAppDispatch } from '@/hooks/common';
+import { groupApi } from '@/api/groupApi';
+import { locationApi } from '@/api/locationApi';
 import { getProjectsWithParams } from '@/services/projectServices';
 import { buildPlanningTableRows } from '@/hooks/usePlanningRows';
-import { getProjectCategories } from '@/services/listServices';
+import { listsApi } from '@/api/listsApi';
+import { FRESH_FETCH } from '@/api/infraohjelmointiApi';
 import { IListItem } from '@/interfaces/common';
 import { Option } from 'hds-react';
 import ReportYearSelect from './ReportYearSelect/ReportYearSelect';
@@ -28,6 +30,7 @@ interface IReportRowProps {
 
 const ReportRow: FC<IReportRowProps> = ({ type }) => {
   const { t } = useTranslation();
+  const dispatch = useAppDispatch();
   const isStrategyReport = type === Reports.Strategy;
   const currentYear = new Date().getFullYear();
   const [selectedYear, setSelectedYear] = useState<number>(currentYear + 1);
@@ -72,24 +75,24 @@ const ReportRow: FC<IReportRowProps> = ({ type }) => {
     const projectsInWarrantyPhase = res.results.filter((p) => p.phase?.value === 'warrantyPeriod');
 
     // classes
-    const classRes = await getCoordinationClasses({
-      forcedToFrame: forcedToFrame,
-      year: year,
-    });
+    const classRes = await dispatch(
+      classApi.endpoints.getCoordinationClasses.initiate({ forcedToFrame, year }, FRESH_FETCH),
+    ).unwrap();
     const classHierarchy = separateClassesIntoHierarchy(
       classRes,
       true,
     ) as ICoordinatorClassHierarchy;
 
     // districts
-    const locationRes = await getCoordinatorLocations({
-      forcedToFrame: forcedToFrame,
-      year: year,
-    });
+    const locationRes = await dispatch(
+      locationApi.endpoints.getCoordinationLocations.initiate({ forcedToFrame, year }, FRESH_FETCH),
+    ).unwrap();
     const forcedToFrameDistricts = separateLocationsIntoHierarchy(locationRes, true);
 
     // groups
-    const groupRes = await getCoordinatorGroups(year, forcedToFrame);
+    const groupRes = await dispatch(
+      groupApi.endpoints.getCoordinationGroups.initiate({ forcedToFrame, year }, FRESH_FETCH),
+    ).unwrap();
 
     // selections
     const initialSelections: IPlanningRowSelections = {
@@ -114,7 +117,9 @@ const ReportRow: FC<IReportRowProps> = ({ type }) => {
   };
 
   const getCategories = async (): Promise<IListItem[]> => {
-    const categories = await getProjectCategories();
+    const categories = await dispatch(
+      listsApi.endpoints.getProjectCategories.initiate(undefined, FRESH_FETCH),
+    ).unwrap();
     return categories;
   };
 
@@ -132,15 +137,21 @@ const ReportRow: FC<IReportRowProps> = ({ type }) => {
     });
 
     // classes
-    const classRes = await getPlanningClasses(year);
+    const classRes = await dispatch(
+      classApi.endpoints.getPlanningClasses.initiate(year, FRESH_FETCH),
+    ).unwrap();
     const classHierarchy = separateClassesIntoHierarchy(classRes, false) as IClassHierarchy;
 
     // districts
-    const locationRes = await getPlanningLocations(year);
+    const locationRes = await dispatch(
+      locationApi.endpoints.getPlanningLocations.initiate(year, FRESH_FETCH),
+    ).unwrap();
     const planningDistricts = separateLocationsIntoHierarchy(locationRes, false);
 
     // groups
-    const groupRes = await getPlanningGroups(year);
+    const groupRes = await dispatch(
+      groupApi.endpoints.getPlanningGroups.initiate(year, FRESH_FETCH),
+    ).unwrap();
 
     // selections
     const initialSelections: IPlanningRowSelections = {

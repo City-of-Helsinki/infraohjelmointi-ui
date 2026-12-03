@@ -5,11 +5,41 @@
 
 .tableContainer {
   width: 100%;
+  min-width: 0;
+}
+
+.fitTableControl {
+  margin-bottom: var(--spacing-s);
+}
+
+.phaseFilter {
+  max-width: 24rem;
+  margin-bottom: var(--spacing-s);
+}
+
+.fitTableViewport {
+  width: 100%;
+  overflow: hidden;
+}
+
+.fitTableContent {
+  transform-origin: top left;
+}
+
+.resetSort {
+  margin-bottom: var(--spacing-s);
 }
 
 .tableContainer :global(th) {
   text-align: left;
   white-space: normal;
+}
+
+.descriptionCell {
+  max-width: 16rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .emptyStateText {
@@ -130,12 +160,24 @@
   gap: var(--spacing-m);
 }
 
+.editDialogGroup p {
+  margin: 0;
+}
+
+.editDialogGroupName {
+  font-weight: 600;
+}
+
 .editDialogProjectSubtitle {
   margin: 0;
   font-size: var(--fontsize-body-s);
   font-weight: 600;
   line-height: 1.4;
   color: var(--color-black-70);
+}
+
+h2.editDialogTitle {
+  font-size: var(--fontsize-heading-m);
 }
 
 .editDialogSectionTitle {
@@ -197,6 +239,8 @@
 }
 
 .editDialogFooterActionContainer {
+  display: grid;
+  gap: var(--spacing-s);
   padding: 0 var(--spacing-l) var(--spacing-l);
 }
 

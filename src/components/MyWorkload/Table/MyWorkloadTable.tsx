@@ -1,240 +1,56 @@
-import { FC, memo, MouseEvent, useCallback, useMemo, useState } from 'react';
-import { Pagination, Table, type TableProps, IconAngleRight } from 'hds-react';
-import { useTranslation } from 'react-i18next';
+import { FC, memo, MouseEvent, useCallback, useMemo, useRef, useState } from 'react';
 import {
+  Button,
+  ButtonVariant,
+  Checkbox,
+  Pagination,
+  Select,
+  Table,
+  type TableProps,
+} from 'hds-react';
+import { useTranslation } from 'react-i18next';
+import { useAppSelector } from '@/hooks/common';
+import { selectProjectPhases } from '@/reducers/listsSlice';
+import { translateOption } from '@/utils/optionTranslation';
+import {
+  MyWorkloadSortState,
+  MyWorkloadTableProps,
   MyWorkloadTableRow,
-  MyWorkloadViewType,
-  PhaseInfo,
 } from '@/interfaces/myWorkloadInterfaces';
-import { formatMyWorkloadDateForDisplay } from '@/utils/myWorkloadUtils';
-import { isBefore } from '@/utils/dates';
+import {
+  createMyWorkloadDateCompare,
+  createMyWorkloadPhaseCompare,
+  getMyWorkloadDateSortValues,
+  hasSortableValues,
+  isSortableColumnKey,
+  sortMyWorkloadRows,
+} from '@/utils/myWorkloadTableUtils';
 import classes from '../styles.module.css';
 import MyWorkloadEditDialog from './MyWorkloadEditDialog';
-
-interface MyWorkloadTableProps {
-  listOfProjects: MyWorkloadTableRow[];
-  isLoading: boolean;
-  hasError: boolean;
-  viewType: MyWorkloadViewType;
-}
+import WidthFittedTable from './WidthFittedTable';
+import { createTableColumns } from './myWorkloadTableColumns';
 
 const ITEMS_PER_PAGE = 10;
-const DATE_COLUMNS = new Set<keyof MyWorkloadTableRow>([
-  'planningStart',
-  'planningEnd',
-  'constructionStart',
-  'constructionEnd',
-]);
-const LABEL_SORT_COLUMNS = new Set<keyof MyWorkloadTableRow>(['phase', 'phaseDetail']);
-const SORTABLE_COLUMN_KEYS = new Set<string>([
-  'projectName',
-  'description',
-  'planningStart',
-  'planningEnd',
-  'constructionStart',
-  'constructionEnd',
-  'phase',
-  'phaseDetail',
-]);
-
-type SortState = {
-  colKey: keyof MyWorkloadTableRow;
-  order: 'asc' | 'desc';
-} | null;
-
-const phaseClassByValue = (phaseValue: string): string => {
-  const normalizedValue = phaseValue.toLowerCase();
-
-  const phaseClassMap: Record<string, string> = {
-    proposal: classes.phasePillProposal,
-    design: classes.phasePillDesign,
-    programming: classes.phasePillProgramming,
-    draftinitiation: classes.phasePillDraftInitiation,
-    draftapproval: classes.phasePillDraftApproval,
-    constructionplan: classes.phasePillConstructionPlan,
-    constructionwait: classes.phasePillConstructionWait,
-    construction: classes.phasePillConstruction,
-    constructionpreparation: classes.phasePillConstructionPreparation,
-    warrantyperiod: classes.phasePillWarranty,
-    completed: classes.phasePillCompleted,
-    suspended: classes.phasePillSuspended,
-  };
-
-  return phaseClassMap[normalizedValue] ?? classes.phasePillDefault;
-};
-
-interface PhaseCellProps {
-  phaseInfo: PhaseInfo;
-}
-
-const PhaseCell: FC<PhaseCellProps> = ({ phaseInfo }) => (
-  <div className={classes.phaseCellAlignRight}>
-    <span className={`${classes.phasePill} ${phaseClassByValue(phaseInfo.value)}`}>
-      {phaseInfo.label}
-    </span>
-  </div>
-);
-
-interface FunctionsCellProps {
-  row: MyWorkloadTableRow;
-  label: string;
-  onEdit: (row: MyWorkloadTableRow) => void;
-}
-
-const FunctionsCell: FC<FunctionsCellProps> = ({ row, label, onEdit }) => (
-  <button type="button" className={classes.modifyInformationButton} onClick={() => onEdit(row)}>
-    <span>{label}</span>
-    <IconAngleRight aria-hidden="true" />
-  </button>
-);
-
-type TranslateFunction = ReturnType<typeof useTranslation>['t'];
-
-const getSortableValue = (
-  row: MyWorkloadTableRow,
-  colKey: keyof MyWorkloadTableRow,
-): string | null => {
-  if (colKey === 'phase') {
-    const label = row.phase.label.trim();
-    return label || null;
-  }
-
-  if (colKey === 'phaseDetail') {
-    const label = row.phaseDetail.label.trim();
-    return label || null;
-  }
-
-  const value = row[colKey];
-
-  if (DATE_COLUMNS.has(colKey)) {
-    const date = String(value ?? '');
-    return formatMyWorkloadDateForDisplay(date) ? date : null;
-  }
-
-  const stringValue = String(value ?? '').trim();
-  return stringValue || null;
-};
-
-const hasSortableValues = (rows: MyWorkloadTableRow[], colKey: keyof MyWorkloadTableRow) =>
-  rows.some((row) => getSortableValue(row, colKey) !== null);
-
-const isSortableColumnKey = (key: string): key is keyof MyWorkloadTableRow =>
-  SORTABLE_COLUMN_KEYS.has(key);
-
-const transformPhase = ({ phase }: MyWorkloadTableRow) => <PhaseCell phaseInfo={phase} />;
-
-const renderFunctionsCell = (
-  row: MyWorkloadTableRow,
-  label: string,
-  onEdit: (row: MyWorkloadTableRow) => void,
-) => <FunctionsCell row={row} label={label} onEdit={onEdit} />;
-
-const createTableColumns = (
-  viewType: MyWorkloadViewType,
-  t: TranslateFunction,
-  onEdit: (row: MyWorkloadTableRow) => void,
-): TableProps['cols'] => {
-  const dateColumns: TableProps['cols'] =
-    viewType === 'planning'
-      ? [
-          {
-            key: 'planningStart',
-            headerName: t('myWorkloadView.table.planningStart'),
-            isSortable: true,
-            sortIconType: 'other',
-            transform: (row: MyWorkloadTableRow) =>
-              formatMyWorkloadDateForDisplay(row.planningStart),
-          },
-          {
-            key: 'planningEnd',
-            headerName: t('myWorkloadView.table.planningEnd'),
-            isSortable: true,
-            sortIconType: 'other',
-            transform: (row: MyWorkloadTableRow) => formatMyWorkloadDateForDisplay(row.planningEnd),
-          },
-          {
-            key: 'constructionStart',
-            headerName: t('myWorkloadView.table.constructionStart'),
-            isSortable: true,
-            sortIconType: 'other',
-            transform: (row: MyWorkloadTableRow) =>
-              formatMyWorkloadDateForDisplay(row.constructionStart),
-          },
-        ]
-      : [
-          {
-            key: 'planningEnd',
-            headerName: t('myWorkloadView.table.planningEnd'),
-            isSortable: true,
-            sortIconType: 'other',
-            transform: (row: MyWorkloadTableRow) => formatMyWorkloadDateForDisplay(row.planningEnd),
-          },
-          {
-            key: 'constructionStart',
-            headerName: t('myWorkloadView.table.constructionStart'),
-            isSortable: true,
-            sortIconType: 'other',
-            transform: (row: MyWorkloadTableRow) =>
-              formatMyWorkloadDateForDisplay(row.constructionStart),
-          },
-          {
-            key: 'constructionEnd',
-            headerName: t('myWorkloadView.table.constructionEnd'),
-            isSortable: true,
-            sortIconType: 'other',
-            transform: (row: MyWorkloadTableRow) =>
-              formatMyWorkloadDateForDisplay(row.constructionEnd),
-          },
-        ];
-  return [
-    {
-      key: 'projectName',
-      headerName: t('myWorkloadView.table.projectName'),
-      isSortable: true,
-      sortIconType: 'other',
-    },
-    {
-      key: 'description',
-      headerName: t('myWorkloadView.table.description'),
-      isSortable: true,
-      sortIconType: 'other',
-    },
-    ...dateColumns,
-    {
-      key: 'phase',
-      headerName: t('myWorkloadView.table.phase'),
-      isSortable: true,
-      sortIconType: 'other',
-      transform: transformPhase,
-    },
-    {
-      key: 'phaseDetail',
-      headerName: t('projectForm.phaseDetail'),
-      isSortable: true,
-      sortIconType: 'other',
-      transform: (row: MyWorkloadTableRow) => row.phaseDetail.label,
-    },
-    {
-      key: 'functions',
-      headerName: t('myWorkloadView.table.functions'),
-      transform: (row: MyWorkloadTableRow) =>
-        renderFunctionsCell(row, t('myWorkloadView.table.modifyInformation'), onEdit),
-    },
-  ];
-};
+const EMPTY_GROUP_NAMES: ReadonlyMap<string, string> = new Map();
 
 const MyWorkloadTable: FC<MyWorkloadTableProps> = ({
   listOfProjects,
+  groupNames = EMPTY_GROUP_NAMES,
   isLoading,
   hasError,
   viewType,
 }) => {
   const { t } = useTranslation();
+  const phases = useAppSelector(selectProjectPhases);
   const [page, setPage] = useState(0);
+  const [selectedPhaseIds, setSelectedPhaseIds] = useState<string[]>([]);
   const [tableRows, setTableRows] = useState<Array<MyWorkloadTableRow>>(listOfProjects);
   const [prevListOfProjects, setPrevListOfProjects] = useState(listOfProjects);
-  const [sortState, setSortState] = useState<SortState>(null);
+  const [sortState, setSortState] = useState<MyWorkloadSortState>(null);
+  const [tableResetToggle, setTableResetToggle] = useState(false);
+  const [fitToWidth, setFitToWidth] = useState(false);
   const [editedProject, setEditedProject] = useState<MyWorkloadTableRow | null>(null);
+  const titleRef = useRef<HTMLHeadingElement>(null);
 
   if (prevListOfProjects !== listOfProjects) {
     setPrevListOfProjects(listOfProjects);
@@ -244,58 +60,53 @@ const MyWorkloadTable: FC<MyWorkloadTableProps> = ({
     }
   }
 
+  const phaseOptions = useMemo(
+    () => phases.map((phase) => ({ value: phase.id, label: translateOption(t, phase.value) })),
+    [phases, t],
+  );
+  const filteredRows = useMemo(
+    () =>
+      selectedPhaseIds.length === 0
+        ? tableRows
+        : tableRows.filter((row) => selectedPhaseIds.includes(row.phase.id)),
+    [tableRows, selectedPhaseIds],
+  );
   const isEmpty = !isLoading && !hasError && tableRows.length === 0;
-  const hasRows = !hasError && tableRows.length > 0;
+  const hasNoMatches = !isLoading && !hasError && tableRows.length > 0 && filteredRows.length === 0;
+  const hasRows = !hasError && filteredRows.length > 0;
   const shouldRenderTable = !isLoading && !hasError && hasRows;
 
-  const sortedRows = useMemo(() => {
-    if (!sortState || !hasSortableValues(tableRows, sortState.colKey)) {
-      return tableRows;
-    }
-
-    const sorted = [...tableRows].sort((rowA, rowB) => {
-      const { colKey } = sortState;
-      const valueA = getSortableValue(rowA, colKey);
-      const valueB = getSortableValue(rowB, colKey);
-
-      if (LABEL_SORT_COLUMNS.has(colKey)) {
-        return String(valueA ?? '').localeCompare(String(valueB ?? ''), 'fi', {
-          sensitivity: 'base',
-        });
-      }
-
-      if (DATE_COLUMNS.has(colKey)) {
-        if (!valueA && !valueB) {
-          return 0;
-        }
-
-        if (!valueA || isBefore(valueA, valueB)) {
-          return -1;
-        }
-
-        if (!valueB || isBefore(valueB, valueA)) {
-          return 1;
-        }
-
-        return 0;
-      }
-
-      return String(valueA ?? '').localeCompare(String(valueB ?? ''), 'fi', {
-        sensitivity: 'base',
-        numeric: true,
-      });
-    });
-
-    return sortState.order === 'desc' ? sorted.reverse() : sorted;
-  }, [sortState, tableRows]);
+  const rowsWithGroupNames = useMemo(
+    () =>
+      filteredRows.map((row) => ({
+        ...row,
+        groupName: row.projectGroup ? (groupNames.get(row.projectGroup) ?? '') : '',
+      })),
+    [filteredRows, groupNames],
+  );
+  const dateSortValues = useMemo(() => getMyWorkloadDateSortValues(filteredRows), [filteredRows]);
+  const compareDates = useMemo(() => createMyWorkloadDateCompare(dateSortValues), [dateSortValues]);
+  const comparePhases = useMemo(() => createMyWorkloadPhaseCompare(compareDates), [compareDates]);
+  const sortedRows = useMemo(
+    () =>
+      sortMyWorkloadRows(
+        rowsWithGroupNames,
+        sortState,
+        dateSortValues,
+        compareDates,
+        comparePhases,
+      ),
+    [rowsWithGroupNames, sortState, dateSortValues, compareDates, comparePhases],
+  );
 
   const pageCount = useMemo(() => Math.ceil(sortedRows.length / ITEMS_PER_PAGE), [sortedRows]);
+  const currentPage = Math.min(page, Math.max(0, pageCount - 1));
   const pageHref = useCallback(() => '#', []);
 
   const availableRowsList = useMemo(() => {
-    const startIndex = page * ITEMS_PER_PAGE;
+    const startIndex = currentPage * ITEMS_PER_PAGE;
     return sortedRows.slice(startIndex, startIndex + ITEMS_PER_PAGE);
-  }, [sortedRows, page]);
+  }, [sortedRows, currentPage]);
 
   const handlePageChange = useCallback(
     (event: MouseEvent<HTMLButtonElement | HTMLAnchorElement>, selectedPage: number) => {
@@ -313,36 +124,94 @@ const MyWorkloadTable: FC<MyWorkloadTableProps> = ({
 
   const handleSort = useCallback<NonNullable<TableProps['onSort']>>(
     (order, colKey, applyHdsSortState) => {
-      if (!isSortableColumnKey(colKey) || !hasSortableValues(tableRows, colKey)) {
+      if (
+        !isSortableColumnKey(colKey) ||
+        !hasSortableValues(rowsWithGroupNames, colKey, dateSortValues)
+      ) {
         return;
       }
 
       applyHdsSortState();
       setSortState({ colKey, order });
     },
-    [tableRows],
+    [rowsWithGroupNames, dateSortValues],
   );
 
+  const handleResetSort = () => {
+    setSortState(null);
+    setPage(0);
+    setTableResetToggle((previous) => !previous);
+    titleRef.current?.focus();
+  };
+
   const cols = useMemo(
-    () => createTableColumns(viewType, t, setEditedProject),
-    [viewType, t, setEditedProject],
+    () => createTableColumns(viewType, t, setEditedProject, compareDates, comparePhases),
+    [viewType, t, setEditedProject, compareDates, comparePhases],
   );
 
   return (
     <div className={classes.tableContainer} id="my-workload-table-container">
-      <h2 className={`${classes.sectionTitle} text-heading-m`}>{t('myWorkloadView.myWorkload')}</h2>
+      <h2 ref={titleRef} tabIndex={-1} className={`${classes.sectionTitle} text-heading-m`}>
+        {t('myWorkloadView.myWorkload')}
+      </h2>
+      {!isLoading && !hasError && (
+        <div className={classes.phaseFilter}>
+          <Select
+            id="my-workload-phase-filter"
+            multiSelect
+            clearable
+            options={phaseOptions}
+            value={selectedPhaseIds}
+            onChange={(selectedOptions = []) => {
+              setSelectedPhaseIds(selectedOptions.map((option) => option.value));
+              setPage(0);
+            }}
+            texts={{
+              label: t('myWorkloadView.table.phaseFilter'),
+              placeholder: t('myWorkloadView.table.phaseFilterPlaceholder'),
+              clearButtonAriaLabel_one: t('myWorkloadView.table.clearPhaseFilter'),
+              clearButtonAriaLabel_multiple: t('myWorkloadView.table.clearPhaseFilter'),
+              tagRemoveSelectionAriaLabel: `${t('myWorkloadView.table.removePhaseFilter')} {{label}}`,
+            }}
+          />
+        </div>
+      )}
+      <div
+        className={classes.resetSort}
+        style={{ display: sortState && shouldRenderTable ? 'block' : 'none' }}
+      >
+        <Button type="button" variant={ButtonVariant.Secondary} onClick={handleResetSort}>
+          {t('myWorkloadView.table.resetSort')}
+        </Button>
+      </div>
       {shouldRenderTable && (
-        <Table
-          cols={cols}
-          rows={availableRowsList}
-          indexKey="id"
-          renderIndexCol={false}
-          onSort={handleSort}
-          initialSortingColumnKey={sortState?.colKey}
-          initialSortingOrder={sortState?.order}
-        />
+        <>
+          <div className={classes.fitTableControl}>
+            <Checkbox
+              id="my-workload-fit-to-width"
+              label={t('myWorkloadView.table.fitToWidth')}
+              checked={fitToWidth}
+              onChange={(event) => setFitToWidth(event.target.checked)}
+            />
+          </div>
+          <WidthFittedTable enabled={fitToWidth}>
+            <Table
+              key={tableResetToggle ? 'reset-a' : 'reset-b'}
+              cols={cols}
+              rows={availableRowsList}
+              indexKey="id"
+              renderIndexCol={false}
+              onSort={handleSort}
+              initialSortingColumnKey={sortState?.colKey}
+              initialSortingOrder={sortState?.order}
+            />
+          </WidthFittedTable>
+        </>
       )}
       {isEmpty && <p className={classes.emptyStateText}>{t('myWorkloadView.table.emptyText')}</p>}
+      {hasNoMatches && (
+        <p className={classes.emptyStateText}>{t('myWorkloadView.table.noPhaseMatches')}</p>
+      )}
       {hasError && <p className={classes.emptyStateText}>{t('appDataError')}</p>}
       {hasRows && pageCount > 1 && (
         <div className="custom-pagination" data-testid="my-workload-pagination-container">
@@ -352,7 +221,7 @@ const MyWorkloadTable: FC<MyWorkloadTableProps> = ({
             onChange={handlePageChange}
             pageCount={pageCount}
             pageHref={pageHref}
-            pageIndex={page}
+            pageIndex={currentPage}
             paginationAriaLabel="My workload pagination"
             siblingCount={2}
           />
@@ -362,6 +231,9 @@ const MyWorkloadTable: FC<MyWorkloadTableProps> = ({
       <MyWorkloadEditDialog
         isOpen={editedProject !== null}
         project={editedProject}
+        groupName={
+          editedProject?.projectGroup ? groupNames.get(editedProject.projectGroup) : undefined
+        }
         viewType={viewType}
         onClose={() => setEditedProject(null)}
         onSave={handleProjectSaved}

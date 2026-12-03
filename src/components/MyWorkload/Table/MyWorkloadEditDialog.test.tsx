@@ -6,21 +6,24 @@ import {
 } from '@/mocks/mockLists';
 import { setupStore } from '@/store';
 import { renderWithProviders } from '@/utils/testUtils';
-import { MyWorkloadTableRow } from '@/interfaces/myWorkloadInterfaces';
+import { MyWorkloadTableRow, MyWorkloadViewType } from '@/interfaces/myWorkloadInterfaces';
 import { fireEvent, waitFor } from '@testing-library/react';
 import { Route } from 'react-router';
 import MyWorkloadEditDialog from './MyWorkloadEditDialog';
 import type { MockInstance } from 'vitest';
+import mockProject from '@/mocks/mockProject';
+import { IProject } from '@/interfaces/projectInterfaces';
 
 const mockNavigate = vi.fn();
 const mockPatchProject = vi.fn();
+const mockPatchProjectState = vi.fn();
 const mockGetProjectById = vi.fn();
 let consoleErrorSpy: MockInstance;
 
 vi.mock('react-i18next', async () => (await import('@/mocks/mockI18next')).default());
 
-vi.mock('react-router-dom', async () => {
-  const actualModule = await vi.importActual<typeof import('react-router-dom')>('react-router-dom');
+vi.mock('react-router', async () => {
+  const actualModule = await vi.importActual<typeof import('react-router')>('react-router');
   return {
     ...actualModule,
     useNavigate: () => mockNavigate,
@@ -32,12 +35,14 @@ vi.mock('@/api/projectApi', async () => {
   return {
     ...actualModule,
     useGetProjectByIdQuery: () => mockGetProjectById(),
-    usePatchProjectMutation: () => [mockPatchProject, { isLoading: false }],
+    usePatchProjectMutation: () => [mockPatchProject, mockPatchProjectState()],
   };
 });
 
 const baseProject: MyWorkloadTableRow = {
   id: 'project-1',
+  projectGroup: null,
+  groupName: '',
   projectName: 'My test project',
   description: 'Desc',
   planningStart: '01.01.2026',
@@ -69,9 +74,20 @@ const baseProject: MyWorkloadTableRow = {
   constructionProcurementMethod: undefined,
 };
 
+const planningProject: IProject = {
+  ...mockProject.data,
+  id: baseProject.id,
+  programmed: true,
+  planningPath: 'masterClass=test-master-class-1&class=test-class-1',
+  projectClass: 'test-class-1',
+  projectLocation: undefined,
+  projectGroup: null,
+};
+
 const renderDialog = (
   viewType: 'planning' | 'construction',
   project: MyWorkloadTableRow | null = baseProject,
+  groupName?: string,
 ) => {
   const store = setupStore();
   const onClose = vi.fn();
@@ -84,6 +100,7 @@ const renderDialog = (
         <MyWorkloadEditDialog
           isOpen={true}
           project={project}
+          groupName={groupName}
           viewType={viewType}
           onClose={onClose}
           onSave={onSave}
@@ -124,7 +141,36 @@ describe('MyWorkloadEditDialog', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    mockPatchProjectState.mockReturnValue({ isLoading: false });
     mockGetProjectById.mockReturnValue({ data: undefined, isFetching: false });
+  });
+
+  it.each<MyWorkloadViewType>(['planning', 'construction'])(
+    'shows group membership in the %s dialog',
+    (viewType) => {
+      const { getByText, queryByText } = renderDialog(
+        viewType,
+        { ...baseProject, projectGroup: 'group-1' },
+        'Test group',
+      );
+      expect(getByText('inGroup')).toBeInTheDocument();
+      expect(getByText('Test group')).toBeInTheDocument();
+      expect(queryByText('myWorkloadView.table.notInGroup')).not.toBeInTheDocument();
+    },
+  );
+
+  it('shows no-group text only when the project has no group ID', () => {
+    const { getByText } = renderDialog('planning');
+    expect(getByText('myWorkloadView.table.notInGroup')).toBeInTheDocument();
+  });
+
+  it('does not claim the project is ungrouped while its group name is unavailable', () => {
+    const { getByText, queryByText } = renderDialog('planning', {
+      ...baseProject,
+      projectGroup: 'missing-group',
+    });
+    expect(getByText('inGroup')).toBeInTheDocument();
+    expect(queryByText('myWorkloadView.table.notInGroup')).not.toBeInTheDocument();
   });
 
   it('blocks submit when required planning dates are missing', async () => {
@@ -509,5 +555,99 @@ describe('MyWorkloadEditDialog', () => {
 
     expect(onClose).toHaveBeenCalled();
     expect(mockNavigate).toHaveBeenCalledWith('/project/project-1/basics');
+  });
+
+  it.each(['planning', 'construction'])(
+    'opens the matching planning project from the %s dialog without saving',
+    async (viewType) => {
+      mockGetProjectById.mockReturnValue({ data: planningProject, isFetching: false });
+      const { user, getByRole, getByLabelText, onClose, onSave } = renderDialog(
+        viewType === 'planning' ? 'planning' : 'construction',
+      );
+      const button = getByRole('button', { name: 'myWorkloadView.table.goToPlanning' });
+      expect(button).toBeEnabled();
+      fireEvent.change(getByLabelText(/^myWorkloadView\.table\.workQuantity/), {
+        target: { value: '999' },
+      });
+      await user.click(button);
+      expect(onClose).toHaveBeenCalledOnce();
+      expect(onSave).not.toHaveBeenCalled();
+      expect(mockPatchProject).not.toHaveBeenCalled();
+      const url = new URL(mockNavigate.mock.calls[0][0], 'http://localhost');
+      expect(url.pathname).toBe('/planning/');
+      expect(Object.fromEntries(url.searchParams)).toEqual({
+        masterClass: 'test-master-class-1',
+        class: 'test-class-1',
+        project: baseProject.id,
+      });
+    },
+  );
+
+  it.each([
+    '',
+    'masterClass=backend-master',
+    'masterClass=backend-master&class=backend-class',
+    'masterClass=backend-master&class=backend-class&subClass=backend-sub&district=backend-district',
+    'masterClass=backend-master&project=old-project',
+  ])('uses the canonical backend path %s without client hierarchy data', async (planningPath) => {
+    const targetProject: IProject = { ...planningProject, planningPath };
+    mockGetProjectById.mockReturnValue({ data: targetProject, isFetching: false });
+    const { user, getByRole } = renderDialog('planning');
+    const button = getByRole('button', { name: 'myWorkloadView.table.goToPlanning' });
+    expect(button).toBeEnabled();
+    await user.click(button);
+    const url = new URL(mockNavigate.mock.calls[0][0], 'http://localhost');
+    expect(url.pathname).toBe('/planning/');
+    const expectedParams = new URLSearchParams(planningPath);
+    expectedParams.set('project', baseProject.id);
+    expect(Object.fromEntries(url.searchParams)).toEqual(Object.fromEntries(expectedParams));
+  });
+
+  it.each([
+    { data: undefined, isFetching: true, scenario: 'loading' },
+    { data: undefined, isFetching: false, scenario: 'unavailable' },
+    {
+      data: { ...planningProject, programmed: false },
+      isFetching: false,
+      scenario: 'not programmed',
+    },
+    {
+      data: { ...planningProject, id: 'another-project' },
+      isFetching: false,
+      scenario: 'a different project',
+    },
+    {
+      data: { ...planningProject, planningPath: undefined },
+      isFetching: false,
+      scenario: 'missing a planning path',
+    },
+    {
+      data: { ...planningProject, planningPath: null },
+      isFetching: false,
+      scenario: 'without a planning hierarchy',
+    },
+  ])('hides planning navigation when project is $scenario', ({ data, isFetching }) => {
+    mockGetProjectById.mockReturnValue({ data, isFetching });
+    const { queryByRole } = renderDialog('planning');
+    expect(
+      queryByRole('button', { name: 'myWorkloadView.table.goToPlanning' }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('disables planning navigation while saving', async () => {
+    mockGetProjectById.mockReturnValue({ data: planningProject, isFetching: false });
+    mockPatchProjectState.mockReturnValue({ isLoading: true });
+    const { user, getByRole, onClose } = renderDialog('planning');
+    const button = getByRole('button', { name: 'myWorkloadView.table.goToPlanning' });
+    expect(button).toBeDisabled();
+    await user.click(button);
+    expect(mockNavigate).not.toHaveBeenCalled();
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it('disables planning navigation while refreshing project details', () => {
+    mockGetProjectById.mockReturnValue({ data: planningProject, isFetching: true });
+    const { getByRole } = renderDialog('planning');
+    expect(getByRole('button', { name: 'myWorkloadView.table.goToPlanning' })).toBeDisabled();
   });
 });

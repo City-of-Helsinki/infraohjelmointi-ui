@@ -14,12 +14,12 @@ import {
   setNotesModalOpen,
 } from '@/reducers/planningSlice';
 import { removeHoveredClassFromMonth, setHoveredClassToMonth } from '@/utils/common';
-import { patchCoordinationClass } from '@/services/classServices';
+import { usePatchCoordinationClassMutation } from '@/api/classApi';
 import { IClass, IClassPatchRequest } from '@/interfaces/classInterfaces';
 import useOnClickOutsideRef from '@/hooks/useOnClickOutsideRef';
 import './styles.css';
 import useNumberInput from '@/hooks/useNumberInput';
-import { patchCoordinationLocation } from '@/services/locationServices';
+import { usePatchCoordinationLocationMutation } from '@/api/locationApi';
 import { selectUser } from '@/reducers/authSlice';
 import { isUserCoordinator } from '@/utils/userRoleHelpers';
 import { formattedNumberToNumber } from '@/utils/calculations';
@@ -49,6 +49,8 @@ interface IPlanningCellProps extends IPlanningRow {
 
 const PlanningCell: FC<IPlanningCellProps> = ({ type, id, cell, name }) => {
   const dispatch = useAppDispatch();
+  const [patchCoordinationClass] = usePatchCoordinationClassMutation();
+  const [patchCoordinationLocation] = usePatchCoordinationLocationMutation();
   const {
     plannedBudget,
     deviation,
@@ -177,21 +179,25 @@ const PlanningCell: FC<IPlanningCellProps> = ({ type, id, cell, name }) => {
 
     if (type === 'district' || type === 'districtPreview' || type === 'subLevelDistrict') {
       patchCoordinationLocation(request)
+        .unwrap()
         .then((updatedLocation) => {
           if (updatedLocation) {
             updateCellState(updatedLocation);
           }
         })
+        .catch((e) => console.log('Error patching coordination location: ', e))
         .finally(() => {
           dispatch(clearLoading(UPDATE_CELL_DATA));
         });
     } else {
       patchCoordinationClass(request)
+        .unwrap()
         .then((updatedClass) => {
           if (updatedClass) {
             updateCellState(updatedClass);
           }
         })
+        .catch((e) => console.log('Error patching coordination class: ', e))
         .finally(() => {
           dispatch(clearLoading(UPDATE_CELL_DATA));
         });

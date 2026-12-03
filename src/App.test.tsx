@@ -45,21 +45,21 @@ import {
 } from './mocks/mockLists';
 import { mockError } from './mocks/mockError';
 import { IError } from './interfaces/common';
-import { getPlanningClassesThunk } from './reducers/classSlice';
-import { getPlanningLocationsThunk } from './reducers/locationSlice';
+import { classApi } from './api/classApi';
+import { locationApi } from './api/locationApi';
 import { mockHashTags } from './mocks/mockHashTags';
 import { getHashTagsThunk, sortByHashtagName } from './reducers/hashTagsSlice';
 import { Route } from 'react-router';
 import { getListsThunk, sortOptions } from './reducers/listsSlice';
-import { getPlanningGroupsThunk } from './reducers/groupSlice';
+import { groupApi } from './api/groupApi';
 import mockProject from './mocks/mockProject';
 import { mockUser } from './mocks/mockUsers';
-import type { Mocked } from 'vitest';
+import type { Mocked, MockedFunction } from 'vitest';
 
 vi.mock('axios');
 vi.mock('react-i18next', async () => (await import('@/mocks/mockI18next')).default());
 
-const mockedAxios = axios as Mocked<typeof axios>;
+const mockedAxios = axios as Mocked<typeof axios> & MockedFunction<typeof axios>;
 
 const render = async () =>
   await act(async () =>
@@ -206,9 +206,14 @@ describe('App', () => {
   it('catches a failed planning classes fetch', async () => {
     const { store } = await render();
 
-    mockedAxios.get.mockRejectedValueOnce(mockError);
+    mockedAxios.mockRejectedValueOnce(mockError);
 
-    await store.dispatch(getPlanningClassesThunk(new Date().getFullYear()));
+    await store.dispatch(
+      classApi.endpoints.getPlanningClasses.initiate(new Date().getFullYear(), {
+        subscribe: false,
+        forceRefetch: true,
+      }),
+    );
 
     const storeError = store.getState().class.error as IError;
     expect(storeError.message).toBe(mockError.message);
@@ -218,9 +223,14 @@ describe('App', () => {
   it('catches a failed locations fetch', async () => {
     const { store } = await render();
 
-    mockedAxios.get.mockRejectedValueOnce(mockError);
+    mockedAxios.mockRejectedValueOnce(mockError);
 
-    await store.dispatch(getPlanningLocationsThunk(new Date().getFullYear()));
+    await store.dispatch(
+      locationApi.endpoints.getPlanningLocations.initiate(new Date().getFullYear(), {
+        subscribe: false,
+        forceRefetch: true,
+      }),
+    );
 
     const storeError = store.getState().location.error as IError;
     expect(storeError.message).toBe(mockError.message);
@@ -245,7 +255,7 @@ describe('App', () => {
 
     try {
       // getListsThunk only rejects when every list request fails.
-      mockedAxios.get.mockRejectedValue(mockError);
+      mockedAxios.mockRejectedValue(mockError);
 
       await waitFor(() => store.dispatch(getListsThunk()));
 
@@ -253,7 +263,10 @@ describe('App', () => {
 
       expect(storeError.message).toBe(mockError.message);
       expect(storeError.status).toBe(mockError.status);
-      expect(consoleErrorSpy).toHaveBeenCalledWith('Error getting priorities: ', mockError);
+      expect(consoleErrorSpy).toHaveBeenCalledWith('Error getting priorities: ', {
+        status: mockError.status,
+        data: mockError.message,
+      });
     } finally {
       consoleErrorSpy.mockRestore();
     }
@@ -262,9 +275,14 @@ describe('App', () => {
   it('catches a failed groups fetch', async () => {
     const { store } = await render();
 
-    mockedAxios.get.mockRejectedValueOnce(mockError);
+    mockedAxios.mockRejectedValueOnce(mockError);
 
-    await waitFor(() => store.dispatch(getPlanningGroupsThunk(new Date().getFullYear())));
+    await store.dispatch(
+      groupApi.endpoints.getPlanningGroups.initiate(new Date().getFullYear(), {
+        subscribe: false,
+        forceRefetch: true,
+      }),
+    );
 
     const storeError = store.getState().group.error as IError;
 

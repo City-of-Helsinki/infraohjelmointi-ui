@@ -1,12 +1,13 @@
 import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Provider } from 'react-redux';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter } from 'react-router';
 import { setupStore } from '@/store';
 import PlanningRow from './PlanningRow';
 import { setGroupsExpanded } from '@/reducers/planningSlice';
 import { IPlanningRow } from '@/interfaces/planningInterfaces';
 import mockProject from '@/mocks/mockProject';
+import { mockClassFinances } from '@/mocks/mockClassFinances';
 import { createMockUserWithAdGroups } from '@/mocks/mockUsers';
 import { IUser, UserRole } from '@/interfaces/userInterfaces';
 import * as events from '@/utils/events';
@@ -20,15 +21,13 @@ vi.mock('@/api/projectApi', async () => ({
   usePatchProjectMutation: () => [mockPatchProject],
 }));
 
-vi.mock('react-i18next', () => ({
-  useTranslation: () => ({
-    t: (str: string) => str,
-    i18n: {
-      // eslint-disable-next-line @typescript-eslint/no-empty-function
-      changeLanguage: () => new Promise(() => {}),
-    },
-  }),
-}));
+vi.mock('react-i18next', async () => {
+  const { createInstance } = await import('i18next');
+  const { default: fi } = await import('@/i18n/fi.json');
+  const instance = createInstance();
+  await instance.init({ lng: 'fi', resources: { fi: { translation: fi } } });
+  return { useTranslation: () => ({ t: instance.t, i18n: instance }) };
+});
 
 // Mock scrollIntoView which is not available in test environment
 Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', {
@@ -375,6 +374,31 @@ describe('Planning project phase permissions', () => {
     vi.restoreAllMocks();
   });
 
+  it.each([
+    ['K51', 'K5.1'],
+    ['K.1', 'K.1'],
+    ['A {{name}} $t(option.design)', 'A {{name}} $t(option.design)'],
+  ])('displays the category %s as %s', (value, label) => {
+    const store = setupStore({
+      auth: { user: createMockUserWithAdGroups([UserRole.VIEWER]), error: null },
+    });
+    const project = { ...mockProject.data, category: { id: 'category-id', value } };
+
+    render(
+      <Provider store={store}>
+        <MemoryRouter>
+          <table>
+            <tbody>
+              <ProjectRow project={project} parentId="test-group" sapCosts={{}} />
+            </tbody>
+          </table>
+        </MemoryRouter>
+      </Provider>,
+    );
+
+    expect(screen.getByTestId(`category-${project.id}`)).toHaveTextContent(label);
+  });
+
   it.each(permissionCases)(
     'preserves phase permissions for $name',
     async ({ roles, userOverrides, isReadOnly }) => {
@@ -446,4 +470,121 @@ describe('Planning project phase permissions', () => {
       }
     },
   );
+});
+
+describe('Group row menu permissions (IO-756)', () => {
+  const renderGroupHead = (
+    roles: UserRole[],
+    userOverrides: Partial<IUser>,
+    classRelation: string | null,
+  ) => {
+    const initialState = setupStore().getState();
+    const store = setupStore({
+      auth: { user: createMockUserWithAdGroups(roles, userOverrides), error: null },
+      group: {
+        ...initialState.group,
+        planning: {
+          ...initialState.group.planning,
+          groups: [
+            {
+              id: mockGroup.id,
+              name: mockGroup.name,
+              location: null,
+              classRelation,
+              locationRelation: null,
+              finances: mockClassFinances,
+            },
+          ],
+        },
+      },
+    });
+    const { key, ...groupProps } = mockGroup;
+
+    render(
+      <Provider store={store}>
+        <MemoryRouter initialEntries={['/planning']}>
+          <table>
+            <tbody>
+              <PlanningRow key={key} {...groupProps} sapCosts={{}} />
+            </tbody>
+          </table>
+        </MemoryRouter>
+      </Provider>,
+    );
+
+    return screen.getByTestId(`show-more-icon-${mockGroup.id}`);
+  };
+
+  const restricted = (classIds: string[]) => ({
+    is_restricted_programmer: true,
+    restricted_class_ids: classIds,
+  });
+
+  it.each([
+    {
+      name: 'a planner',
+      roles: [UserRole.PLANNER],
+      overrides: {},
+      classRelation: 'c',
+      disabled: false,
+    },
+    {
+      name: 'a viewer',
+      roles: [UserRole.VIEWER],
+      overrides: {},
+      classRelation: 'c',
+      disabled: true,
+    },
+    {
+      name: 'a restricted programmer in an assigned class',
+      roles: [UserRole.VIEWER],
+      overrides: restricted(['c']),
+      classRelation: 'c',
+      disabled: false,
+    },
+    {
+      name: 'a restricted programmer outside their classes',
+      roles: [UserRole.VIEWER],
+      overrides: restricted(['other']),
+      classRelation: 'c',
+      disabled: true,
+    },
+    {
+      name: 'a restricted programmer and a group without a class',
+      roles: [UserRole.VIEWER],
+      overrides: restricted(['c']),
+      classRelation: null,
+      disabled: true,
+    },
+  ])('menu disabled=$disabled for $name', ({ roles, overrides, classRelation, disabled }) => {
+    const button = renderGroupHead(roles, overrides, classRelation);
+    if (disabled) {
+      expect(button).toBeDisabled();
+    } else {
+      expect(button).toBeEnabled();
+    }
+  });
+
+  it.each([
+    { name: 'a planner', roles: [UserRole.PLANNER], overrides: {}, canDelete: true },
+    {
+      name: 'a restricted programmer',
+      roles: [UserRole.VIEWER],
+      overrides: restricted(['c']),
+      canDelete: false,
+    },
+  ])('passes canDelete=$canDelete for $name', async ({ roles, overrides, canDelete }) => {
+    const spy = vi.spyOn(events, 'dispatchContextMenuEvent').mockImplementation(() => undefined);
+    const button = renderGroupHead(roles, overrides, 'c');
+
+    await userEvent.setup().click(button);
+
+    expect(spy).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({
+        groupRowMenuProps: expect.objectContaining({ canDelete }),
+      }),
+    );
+    spy.mockRestore();
+  });
 });

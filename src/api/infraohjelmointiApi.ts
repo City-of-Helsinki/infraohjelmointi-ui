@@ -29,6 +29,11 @@ export const axiosBaseQuery =
       });
       return { data: result.data };
     } catch (axiosError) {
+      // The axios interceptor rejects canceled requests with undefined
+      if (!axiosError) {
+        return { error: { status: undefined, data: 'Request canceled' } };
+      }
+
       const parsedError = axiosError as AxiosError & {
         data?: unknown;
         status?: number;
@@ -55,6 +60,9 @@ export const axiosBaseQuery =
     }
   };
 
+// initiate() options for imperative one-off fetches that bypass the cache.
+export const FRESH_FETCH = { subscribe: false, forceRefetch: true } as const;
+
 export const infraohjelmointiApi = createApi({
   reducerPath: 'infraohjelmointiApi',
   baseQuery: axiosBaseQuery({ baseUrl: API_URL || '' }),
@@ -65,6 +73,10 @@ export const infraohjelmointiApi = createApi({
     'ConstructionHandovers',
     'ProjectProgrammes',
     'ProjectTasks',
+    'Classes',
+    'Locations',
+    'Groups',
+    'TalpaProjectOpening',
   ],
   // Endpoints are injected in other files in order to keep them modular
   endpoints: () => ({}),

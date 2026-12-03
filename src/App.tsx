@@ -5,18 +5,21 @@ import Notification from '@/components/Notification';
 import Loader from '@/components/Loader';
 import { Search } from '@/components/Search';
 import { useAppDispatch, useAppSelector } from './hooks/common';
-import { Route, Routes } from 'react-router-dom';
+import { Route, Routes } from 'react-router';
 import { getListsThunk } from './reducers/listsSlice';
 import {
-  getCoordinationClassesThunk,
-  getForcedToFrameClassesThunk,
-  getPlanningClassesThunk,
+  setCoordinationClasses,
+  setForcedToFrameClasses,
+  setPlanningClasses,
 } from './reducers/classSlice';
+import { classApi } from './api/classApi';
+import { FRESH_FETCH } from './api/infraohjelmointiApi';
 import {
-  getCoordinationLocationsThunk,
-  getForcedToFrameLocationsThunk,
-  getPlanningLocationsThunk,
+  setCoordinationLocations,
+  setForcedToFrameLocations,
+  setPlanningLocations,
 } from './reducers/locationSlice';
+import { locationApi } from './api/locationApi';
 import ProjectView from './views/ProjectView';
 import PlanningView from './views/PlanningView';
 import { ProjectNotes } from './components/Project/ProjectNotes';
@@ -25,10 +28,11 @@ import AuthGuard from './components/AuthGuard';
 import SearchResultsView from './views/SearchResultsView';
 import { CustomContextMenu } from './components/CustomContextMenu';
 import {
-  getCoordinationGroupsThunk,
-  getForcedToFrameGroupsThunk,
-  getPlanningGroupsThunk,
+  setCoordinationGroups,
+  setForcedToFrameGroups,
+  setPlanningGroups,
 } from './reducers/groupSlice';
+import { groupApi } from './api/groupApi';
 import { getHashTagsThunk } from './reducers/hashTagsSlice';
 import { clearLoading, setLoading } from './reducers/loaderSlice';
 import { getSapCostsThunk, getSapCurrentYearThunk } from './reducers/sapCostSlice';
@@ -68,9 +72,24 @@ export const loadPlanningData = async (dispatch: AppDispatch, year: number) => {
   dispatch(setIsPlanningLoading(true));
   dispatch(setLoading({ text: 'Loading app data', id: 'planning' }));
   try {
-    await dispatch(getPlanningGroupsThunk(year));
-    await dispatch(getPlanningClassesThunk(year));
-    await dispatch(getPlanningLocationsThunk(year));
+    const planningGroups = await dispatch(
+      groupApi.endpoints.getPlanningGroups.initiate(year, FRESH_FETCH),
+    );
+    if (planningGroups.isSuccess) {
+      dispatch(setPlanningGroups(planningGroups.data));
+    }
+    const planningClasses = await dispatch(
+      classApi.endpoints.getPlanningClasses.initiate(year, FRESH_FETCH),
+    );
+    if (planningClasses.isSuccess) {
+      dispatch(setPlanningClasses(planningClasses.data));
+    }
+    const planningLocations = await dispatch(
+      locationApi.endpoints.getPlanningLocations.initiate(year, FRESH_FETCH),
+    );
+    if (planningLocations.isSuccess) {
+      dispatch(setPlanningLocations(planningLocations.data));
+    }
   } catch (e) {
     console.log('Error loading planning data: ', e);
     dispatch(notifyError({ message: 'appDataError', type: 'notification', title: '500' }));
@@ -84,12 +103,57 @@ export const loadCoordinationData = async (dispatch: AppDispatch, year: number) 
   dispatch(setIsPlanningLoading(true));
   dispatch(setLoading({ text: 'Loading app data', id: 'coordination' }));
   try {
-    await dispatch(getCoordinationGroupsThunk(year));
-    await dispatch(getCoordinationClassesThunk(year));
-    await dispatch(getCoordinationLocationsThunk(year));
-    await dispatch(getForcedToFrameGroupsThunk(year));
-    await dispatch(getForcedToFrameClassesThunk(year));
-    await dispatch(getForcedToFrameLocationsThunk(year));
+    const coordinationGroups = await dispatch(
+      groupApi.endpoints.getCoordinationGroups.initiate(
+        { forcedToFrame: false, year },
+        FRESH_FETCH,
+      ),
+    );
+    if (coordinationGroups.isSuccess) {
+      dispatch(setCoordinationGroups(coordinationGroups.data));
+    }
+    const coordinationClasses = await dispatch(
+      classApi.endpoints.getCoordinationClasses.initiate(
+        { forcedToFrame: false, year },
+        FRESH_FETCH,
+      ),
+    );
+    if (coordinationClasses.isSuccess) {
+      dispatch(setCoordinationClasses(coordinationClasses.data));
+    }
+    const coordinationLocations = await dispatch(
+      locationApi.endpoints.getCoordinationLocations.initiate(
+        { forcedToFrame: false, year },
+        FRESH_FETCH,
+      ),
+    );
+    if (coordinationLocations.isSuccess) {
+      dispatch(setCoordinationLocations(coordinationLocations.data));
+    }
+    const forcedToFrameGroups = await dispatch(
+      groupApi.endpoints.getCoordinationGroups.initiate({ forcedToFrame: true, year }, FRESH_FETCH),
+    );
+    if (forcedToFrameGroups.isSuccess) {
+      dispatch(setForcedToFrameGroups(forcedToFrameGroups.data));
+    }
+    const forcedToFrameClasses = await dispatch(
+      classApi.endpoints.getCoordinationClasses.initiate(
+        { forcedToFrame: true, year },
+        FRESH_FETCH,
+      ),
+    );
+    if (forcedToFrameClasses.isSuccess) {
+      dispatch(setForcedToFrameClasses(forcedToFrameClasses.data));
+    }
+    const forcedToFrameLocations = await dispatch(
+      locationApi.endpoints.getCoordinationLocations.initiate(
+        { forcedToFrame: true, year },
+        FRESH_FETCH,
+      ),
+    );
+    if (forcedToFrameLocations.isSuccess) {
+      dispatch(setForcedToFrameLocations(forcedToFrameLocations.data));
+    }
   } catch (e) {
     console.log('Error loading coordination data: ', e);
     dispatch(notifyError({ message: 'appDataError', type: 'notification', title: '500' }));
