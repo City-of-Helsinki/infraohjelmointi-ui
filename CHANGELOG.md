@@ -1,5 +1,37 @@
 # Changelog
 
+## [1.15.0](https://github.com/City-of-Helsinki/infraohjelmointi-ui/compare/infraohjelmointi-ui-v1.14.0...infraohjelmointi-ui-v1.15.0) (2026-12-03)
+
+
+### Features
+
+* Added a filter for phase in my workload view ([d9e01a1](https://github.com/City-of-Helsinki/infraohjelmointi-ui/commit/d9e01a1d44c0f1c1c5328afa881683296daf31b7))
+* Added a filter for phase in my workload view ([5e4f989](https://github.com/City-of-Helsinki/infraohjelmointi-ui/commit/5e4f989c853d561b42b0e9d53f74eea832ca8895))
+* Enlarge my workload dialog header title ([5768c2d](https://github.com/City-of-Helsinki/infraohjelmointi-ui/commit/5768c2d53af6c67eec87e5a6b07bc5e2de45a4d4))
+* Enlarge my workload dialog header title ([4b71297](https://github.com/City-of-Helsinki/infraohjelmointi-ui/commit/4b71297f56c105fda1373823ae062bc98a944416))
+* Move logic to forming planning path from frontend to api ([af1fc05](https://github.com/City-of-Helsinki/infraohjelmointi-ui/commit/af1fc05a46a88ce4648f916786f5574030379950))
+* Move logic to forming planning path from frontend to api ([4f59092](https://github.com/City-of-Helsinki/infraohjelmointi-ui/commit/4f5909230c0498c299ebc350077bd09a776a113b))
+* Show old and new figure in planning cell history popover (IO-881) ([52a182d](https://github.com/City-of-Helsinki/infraohjelmointi-ui/commit/52a182d754a824039899a0bd3a7573347f7e92db))
+
+
+### Bug Fixes
+
+* Avoid object stringification in history amount formatter (IO-881) ([71acd79](https://github.com/City-of-Helsinki/infraohjelmointi-ui/commit/71acd79c95cbadfe140552498a57cb196b743584))
+* Fix translations for options: show value if no translations is found ([7e31f44](https://github.com/City-of-Helsinki/infraohjelmointi-ui/commit/7e31f44755d7be54a4f930138ca8a31029248aac))
+* Fixed sonar errors ([dc1b21a](https://github.com/City-of-Helsinki/infraohjelmointi-ui/commit/dc1b21ad2d7ac32ae3bea7dc3624fcee5d458505))
+* Fixed test according to copilot suggestion ([247b862](https://github.com/City-of-Helsinki/infraohjelmointi-ui/commit/247b8624281be9d829b3300812fe3c7dacba5120))
+* Fixes according to review comments ([968e04e](https://github.com/City-of-Helsinki/infraohjelmointi-ui/commit/968e04ed69c126d275234570138e5a1e05ce0bcb))
+* Fixes to my workload according to testing comments ([2a8d992](https://github.com/City-of-Helsinki/infraohjelmointi-ui/commit/2a8d99226e91b440e75a526c79804eed876b2cf6))
+* Fixes to my workload according to testing comments ([47445d7](https://github.com/City-of-Helsinki/infraohjelmointi-ui/commit/47445d7b06fcb3e2ec3ce738e0d272b7e115c59b))
+* Fixes to my workload-view. shortened description field, added group to table and dialog ([8e63114](https://github.com/City-of-Helsinki/infraohjelmointi-ui/commit/8e63114ab6aa8bf8a0ab7c518e89ea5210869a0e))
+* Keep budget cells editable while change history is shown (IO-881) ([e1d7539](https://github.com/City-of-Helsinki/infraohjelmointi-ui/commit/e1d75395108f0e78dc5e2e61a941398ae64c9e06))
+* Let restricted programmers edit the groups of their classes (IO-756) ([0ce33ac](https://github.com/City-of-Helsinki/infraohjelmointi-ui/commit/0ce33ac78dd690c8386030b1d4643f89b6fde89f))
+* Replace number inputs with numeric text inputs in project form (IO-447) ([#716](https://github.com/City-of-Helsinki/infraohjelmointi-ui/issues/716)) ([34c9727](https://github.com/City-of-Helsinki/infraohjelmointi-ui/commit/34c9727a7fdefe694c1b63c306cb12308b2b519c))
+* Shortened description field, added group to table and dialog ([106194b](https://github.com/City-of-Helsinki/infraohjelmointi-ui/commit/106194bd225b0eae32b3edcd1307147ff2c380bf))
+* Sonar error ([6d835b7](https://github.com/City-of-Helsinki/infraohjelmointi-ui/commit/6d835b7620cd50e17b6a19aa653a6aa32cddc8b2))
+* Switched to clearer label in reset sort button label ([042e796](https://github.com/City-of-Helsinki/infraohjelmointi-ui/commit/042e796a197326943bc7130a39f3025cc268043b))
+* Translations for options: show value if no translation is found ([fbc39b7](https://github.com/City-of-Helsinki/infraohjelmointi-ui/commit/fbc39b7e2311ac93d8ef68e70b117cf70246f7ae))
+
 ## [1.14.0](https://github.com/City-of-Helsinki/infraohjelmointi-ui/compare/infraohjelmointi-ui-v1.13.1...infraohjelmointi-ui-v1.14.0) (2026-11-16)
 
 
