@@ -61,9 +61,16 @@ describe('AdminForcedToFrame', () => {
     await waitFor(() => expect(getToggle()).not.toBeDisabled());
   });
 
-  it('PATCHes the status when toggled and refetches the values', async () => {
-    mockedAxios.patch.mockResolvedValueOnce({ data: {} });
-    const { user } = await render();
+  it('PATCHes the status when toggled and shows the updated status from the response', async () => {
+    mockedAxios.patch.mockResolvedValueOnce({
+      data: {
+        id: 'forced-to-frame-state-id',
+        name: 'forcedToFrameStatus',
+        value: true,
+        updatedDate: '2026-03-01T10:00:00Z',
+      },
+    });
+    const { user, findByText } = await render();
     await waitFor(() => expect(getToggle()).not.toBeDisabled());
     const getCallsBefore = countGetCalls();
 
@@ -76,7 +83,8 @@ describe('AdminForcedToFrame', () => {
         expect.anything(),
       ),
     );
-    await waitFor(() => expect(countGetCalls()).toBeGreaterThan(getCallsBefore));
+    expect(await findByText('adminFunctions.forcedtoframestate.open')).toBeInTheDocument();
+    expect(countGetCalls()).toBe(getCallsBefore);
   });
 
   it('shows an error notification when toggling fails', async () => {

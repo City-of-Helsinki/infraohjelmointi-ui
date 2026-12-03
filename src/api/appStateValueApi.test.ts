@@ -113,6 +113,41 @@ describe('appStateValueApi', () => {
       );
     });
 
+    it('applies the mutation response to the cached app state values without refetching', async () => {
+      const store = setupStore();
+      mockedAxios.mockResolvedValueOnce({
+        data: [{ ...forcedToFrameStatus, value: false }, forcedToFrameDataUpdated],
+      });
+      await store.dispatch(appStateValueApi.endpoints.getAppStateValues.initiate()).unwrap();
+
+      mockedAxios.mockResolvedValueOnce({
+        data: { ...forcedToFrameStatus, updatedDate: '2026-03-01T10:00:00Z' },
+      });
+      await store
+        .dispatch(
+          appStateValueApi.endpoints.upsertAppStateValue.initiate({
+            name: 'forcedToFrameStatus',
+            value: true,
+            id: 'status-id',
+          }),
+        )
+        .unwrap();
+
+      expect(appStateValueApi.endpoints.getAppStateValues.select()(store.getState()).data).toEqual({
+        forcedToFrameState: {
+          id: 'status-id',
+          isOpen: true,
+          lastModified: '2026-03-01T10:00:00Z',
+        },
+        forcedToFrameDataUpdated: {
+          id: 'data-updated-id',
+          hasBeenMoved: true,
+          lastModified: '2026-02-01T10:00:00Z',
+        },
+      });
+      expect(mockedAxios).toHaveBeenCalledTimes(2);
+    });
+
     it('notifies an error on failure', async () => {
       const store = setupStore();
       mockedAxios.mockRejectedValueOnce(new Error('API error'));

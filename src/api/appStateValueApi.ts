@@ -72,7 +72,6 @@ export const appStateValueApi = infraohjelmointiApi.injectEndpoints({
         request.id
           ? { url: `/app-state-value/${request.id}/`, method: 'PATCH', data: request }
           : { url: '/app-state-value/', method: 'POST', data: request },
-      invalidatesTags: ['AppStateValues'],
       async onQueryStarted(_, { dispatch, queryFulfilled }) {
         dispatch(
           setLoading({
@@ -81,7 +80,16 @@ export const appStateValueApi = infraohjelmointiApi.injectEndpoints({
           }),
         );
         try {
-          await queryFulfilled;
+          const { data } = await queryFulfilled;
+          dispatch(
+            appStateValueApi.util.updateQueryData('getAppStateValues', undefined, (draft) => {
+              if (data.name === 'forcedToFrameStatus') {
+                draft.forcedToFrameState = getForcedToFrameState([data]);
+              } else if (data.name === 'forcedToFrameDataUpdated') {
+                draft.forcedToFrameDataUpdated = getForcedToFrameDataUpdated([data]);
+              }
+            }),
+          );
         } catch {
           dispatch(
             notifyError({
