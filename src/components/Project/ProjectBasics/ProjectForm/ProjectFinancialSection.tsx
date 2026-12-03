@@ -1,10 +1,17 @@
-import { FormSectionTitle, ListField, NumberField, SelectField } from '@/components/shared';
+import { FormSectionTitle, ListField, NumericTextField, SelectField } from '@/components/shared';
 import { FC, memo, useCallback, useEffect, useMemo } from 'react';
 import { useOptions } from '@/hooks/useOptions';
-import { Control, UseFormGetValues, UseFormSetValue, UseFormWatch } from 'react-hook-form';
+import {
+  Control,
+  FieldPath,
+  UseFormGetValues,
+  UseFormSetValue,
+  UseFormTrigger,
+  UseFormWatch,
+} from 'react-hook-form';
 import { IProjectForm } from '@/interfaces/formInterfaces';
 import { IOption } from '@/interfaces/common';
-import { validateInteger, validateMaxLength } from '@/utils/validation';
+import { validateMaxLength, validateNumericString } from '@/utils/validation';
 import { useTranslation } from 'react-i18next';
 import { useAppSelector } from '@/hooks/common';
 import { selectIsProjectSaving } from '@/reducers/projectSlice';
@@ -21,6 +28,7 @@ interface IProjectFinancialSectionProps {
   getValues: UseFormGetValues<IProjectForm>;
   watch: UseFormWatch<IProjectForm>;
   setValue: UseFormSetValue<IProjectForm>;
+  trigger: UseFormTrigger<IProjectForm>;
   getFieldProps: (name: string) => {
     name: string;
     label: string;
@@ -40,6 +48,7 @@ const ProjectFinancialSection: FC<IProjectFinancialSectionProps> = ({
   getFieldProps,
   watch,
   setValue,
+  trigger,
   classOptions,
   isInputDisabled,
   isUserOnlyViewer,
@@ -244,10 +253,11 @@ const ProjectFinancialSection: FC<IProjectFinancialSectionProps> = ({
   );
 
   const renderNumberField = (name: string, tooltip: string, hideLabel: boolean) => (
-    <NumberField
+    <NumericTextField
       {...getFieldProps(name)}
-      tooltip={tooltip}
+      helperText={tooltip}
       hideLabel={hideLabel}
+      allowZeroDecimals
       rules={validateMaxLength(10, t)}
       disabled={isUserOnlyViewer}
     />
@@ -314,12 +324,13 @@ const ProjectFinancialSection: FC<IProjectFinancialSectionProps> = ({
         {...getFieldProps('realizedCostLabel')}
         disabled={isInputDisabled}
         readOnly={isUserOnlyViewer}
+        validateFields={(names) => trigger(names as FieldPath<IProjectForm>[])}
         fields={[
           {
             ...getFieldProps('costForecast'),
             rules: {
               ...validateMaxLength(15, t),
-              ...validateInteger(t),
+              ...validateNumericString(t, { allowZeroDecimals: true }),
             },
           },
           {

@@ -11,15 +11,15 @@ export const validateMaxLength = (value: number, t: TFunction<'translation'>) =>
   maxLength: { value: value, message: t('validation.maxLength', { value: value }) },
 });
 
-export const validateInteger = (t: TFunction<'translation'>) => ({
-  validate: {
-    isInteger: (value: string | number) =>
-      Number.isInteger(Number(value)) ? true : t('validation.wholeNumber'),
+// allowZeroDecimals accepts backend DecimalField values like '500.00'
+export const validateNumericString = (
+  t: TFunction<'translation'>,
+  { allowZeroDecimals = false } = {},
+) => ({
+  pattern: {
+    value: allowZeroDecimals ? /^\d+(\.0{1,2})?$/ : /^\d+$/,
+    message: t('validation.wholeNumber'),
   },
-});
-
-export const validateNumericString = (t: TFunction<'translation'>) => ({
-  pattern: { value: /^\d+$/, message: t('validation.wholeNumber') },
 });
 
 export const validateRequired = (field: string, t: TFunction<'translation'>) => ({

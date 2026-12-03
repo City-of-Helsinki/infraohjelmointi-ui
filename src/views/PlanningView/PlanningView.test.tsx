@@ -123,7 +123,7 @@ const render = async (): Promise<CustomRenderResult> =>
   );
 
 describe('PlanningView', () => {
-  const asNumber = (value: string | null) => parseInt(value || '');
+  const asNumber = (value: string | null) => String(parseInt(value || ''));
   // Group mutations trigger a project refetch that would otherwise overwrite later SSE updates
   const settleGetRequestsSince = async (callCount: number) => {
     await waitFor(() => expect(mockedAxios.get.mock.calls.length).toBeGreaterThan(callCount));
@@ -1439,7 +1439,7 @@ describe('PlanningView', () => {
           await waitFor(() => {
             const endCellInput = getByTestId(`cell-input-${endOfTimeline}-${id}`);
             expect(endCellInput).toHaveAttribute('readonly');
-            expect(endCellInput).toHaveValue(null);
+            expect(endCellInput).toHaveValue('');
           });
 
           const startOfTimeline = year + 1;
@@ -1486,7 +1486,7 @@ describe('PlanningView', () => {
           await waitFor(() => {
             const startCellInput = getByTestId(`cell-input-${startOfTimeline}-${id}`);
             expect(startCellInput).toHaveAttribute('readonly');
-            expect(startCellInput).toHaveValue(null);
+            expect(startCellInput).toHaveValue('');
             expect(
               getByTestId(`project-cell-${startOfTimeline}-${id}`).classList.contains('none'),
             ).toBeTruthy();

@@ -241,21 +241,8 @@
   @apply text-black-80 h-[44px] w-full translate-y-[20px] rounded-xs bg-white p-2 text-right;
 }
 
-/* Hide arrows from number input in Chrome, Safari, Edge, Opera */
-.frame-budget-input::-webkit-outer-spin-button,
-.frame-budget-input::-webkit-inner-spin-button {
-  -webkit-appearance: none;
-  margin: 0;
-}
-
 .budget-change-input {
   @apply text-black-80 mt-[1.2rem] h-[44px] w-[74px] rounded-xs p-2 text-right;
-}
-/* Hide arrows from number input in Chrome, Safari, Edge, Opera */
-.budget-change-input::-webkit-outer-spin-button,
-.budget-change-input::-webkit-inner-spin-button {
-  -webkit-appearance: none;
-  margin: 0;
 }
 
 .budget-overlap-circle {

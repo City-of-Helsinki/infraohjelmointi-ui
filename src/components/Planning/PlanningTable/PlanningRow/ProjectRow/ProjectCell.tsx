@@ -32,6 +32,7 @@ import {
 import { usePatchProjectMutation } from '@/api/projectApi';
 import { notifyError } from '@/reducers/notificationSlice';
 import { clearLoading, setLoading } from '@/reducers/loaderSlice';
+import { sanitizeIntegerInput } from '@/utils/numericInput';
 
 export type PatchProjectTrigger = ReturnType<typeof usePatchProjectMutation>[0];
 
@@ -70,13 +71,13 @@ const ProjectCell: FC<IProjectCellProps> = ({
 
   const [projectCellState, setProjectCellState] = useState<IProjectCellState>({
     isReadOnly: true,
-    formValue: parseInt(budget ?? '0'),
+    formValue: Number.parseInt(budget ?? '0'),
   });
 
   // Set the budgets value to a number if it exists
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- render-phase setState breaks useSelector in React 18.2 (facebook/react#25565)
-    setProjectCellState((current) => ({ ...current, formValue: parseInt(budget ?? '0') }));
+    setProjectCellState((current) => ({ ...current, formValue: Number.parseInt(budget ?? '0') }));
   }, [budget]);
 
   const { formValue, isReadOnly } = projectCellState;
@@ -129,29 +130,26 @@ const ProjectCell: FC<IProjectCellProps> = ({
     setProjectCellState((current) => ({ ...current, isReadOnly: !current.isReadOnly }));
   }, []);
 
-  // Removes the zero value on change if there is only one zero in the value
   const handleChange = useCallback((e: ChangeEvent<HTMLInputElement>) => {
-    // If the value is more than one zero set the form value normally
-    if (/^0{2,}/.exec(e.target.value)) {
-      setProjectCellState((current) => ({ ...current, formValue: e.target.value }));
+    const sanitized = sanitizeIntegerInput(e.target.value, true);
+    if (sanitized === null) {
+      return;
     }
-    // If value is just a zero replace it
-    else {
-      setProjectCellState((current) => ({
-        ...current,
-        formValue: e.target.value ? +e.target.value : 0,
-      }));
-    }
+    setProjectCellState((current) => ({
+      ...current,
+      formValue: sanitized === '-' ? sanitized : Number(sanitized),
+    }));
   }, []);
 
   // Blurring the input field will patch the current budget
   const handleBlur = useCallback((): void => {
     setProjectCellState((current) => ({ ...current, isReadOnly: !current.isReadOnly }));
-    if (formValue !== parseInt(budget ?? '0')) {
+    const valueToSave = formValue === '-' ? 0 : formValue;
+    if (valueToSave !== Number.parseInt(budget ?? '0')) {
       updateCell({
         finances: {
           year: startYear,
-          [financeKey]: formValue,
+          [financeKey]: valueToSave,
         },
       });
     }
@@ -236,7 +234,7 @@ const ProjectCell: FC<IProjectCellProps> = ({
           <div className="project-cell-input-container">
             <input
               value={formDisplayValue}
-              type="number"
+              type="text"
               onChange={handleChange}
               onBlur={handleBlur}
               onFocus={handleFocus}

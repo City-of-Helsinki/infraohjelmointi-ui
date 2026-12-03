@@ -107,7 +107,7 @@ input {
 }
 
 .list-field-input {
-  @apply flex;
+  @apply flex flex-col;
 }
 
 .list-field-input input {

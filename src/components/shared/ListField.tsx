@@ -1,11 +1,12 @@
 import { IForm } from '@/interfaces/formInterfaces';
-import { NumberInput, Tooltip } from 'hds-react';
+import { TextInput, Tooltip } from 'hds-react';
 import { FC, memo, MouseEvent, useCallback, useState } from 'react';
 import { Control, Controller, FieldValues } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import FormFieldLabel from './FormFieldLabel';
 import { IProjectSapCost } from '@/interfaces/sapCostsInterfaces';
 import { formatNumberToContainSpaces } from '@/utils/common';
+import { stripLeadingZeros } from '@/utils/numericInput';
 
 interface IListFieldProps {
   name: string;
@@ -14,6 +15,7 @@ interface IListFieldProps {
   readOnly?: boolean;
   cancelEdit?: boolean;
   disabled?: boolean;
+  validateFields?: (names: string[]) => Promise<boolean>;
 }
 
 const ListField: FC<IListFieldProps> = ({
@@ -23,6 +25,7 @@ const ListField: FC<IListFieldProps> = ({
   readOnly,
   cancelEdit,
   disabled,
+  validateFields,
 }) => {
   const [editing, setEditing] = useState(false);
   const { t } = useTranslation();
@@ -96,17 +99,31 @@ const ListField: FC<IListFieldProps> = ({
     );
   };
 
-  const handleSetEditing = useCallback((e: MouseEvent<HTMLButtonElement>) => {
-    e.preventDefault();
-    setEditing((currentState) => !currentState);
-  }, []);
+  const handleSetEditing = useCallback(
+    async (e: MouseEvent<HTMLButtonElement>) => {
+      e.preventDefault();
+      if (editing && validateFields) {
+        const editableNames = (fields ?? []).filter((f) => !f.readOnly).map((f) => f.name);
+        if (!(await validateFields(editableNames))) {
+          return;
+        }
+      }
+      setEditing((currentState) => !currentState);
+    },
+    [editing, fields, validateFields],
+  );
 
   if (cancelEdit && editing) {
     setEditing(false);
   }
 
   const formatFieldValue = (fieldValue: string) => {
-    return formatNumberToContainSpaces(Number(Number(fieldValue).toFixed(0)));
+    const numericValue = Number(fieldValue);
+    // Show invalid input as typed so the user can see what needs fixing
+    if (!Number.isFinite(numericValue)) {
+      return fieldValue;
+    }
+    return formatNumberToContainSpaces(Number(numericValue.toFixed(0)));
   };
 
   return (
@@ -125,38 +142,58 @@ const ListField: FC<IListFieldProps> = ({
             name={f.name}
             rules={f.rules}
             control={f.control as Control<FieldValues>}
-            render={({ field, fieldState: { error } }) => (
-              <div className="list-field-container" key={f.label}>
-                <label className="list-field-label">
-                  {t(f.label)}
-                  {showTooltip(f) ? renderTooltip(f) : null}
-                </label>
+            render={({ field, fieldState: { error } }) => {
+              const isInputVisible = editing && !f.readOnly;
+              const LabelTag = isInputVisible ? 'label' : 'span';
+              return (
+                <div className="list-field-container" key={f.label}>
+                  <LabelTag
+                    className="list-field-label"
+                    htmlFor={isInputVisible ? field.name : undefined}
+                  >
+                    {t(f.label)}
+                    {showTooltip(f) ? renderTooltip(f) : null}
+                  </LabelTag>
 
-                {!editing || f.readOnly ? (
-                  <div className="list-field-values">
-                    <span>
-                      {f.isSapProject
-                        ? `${getSapCostValue(f)}`
-                        : `${formatFieldValue(field.value)}`}
-                    </span>
-                    <span>{f.isSapProject ? '€' : 'keur'}</span>
-                  </div>
-                ) : (
-                  <>
-                    <NumberInput
-                      disabled={disabled}
-                      className="list-field-input"
-                      {...field}
-                      label={''}
-                      hideLabel={true}
-                      id={field.name}
-                      readOnly={!editing || f.readOnly}
-                      errorText={error?.message}
-                    />
-                  </>
-                )}
-              </div>
-            )}
+                  {!isInputVisible ? (
+                    <div className="list-field-values">
+                      <span>
+                        {f.isSapProject
+                          ? `${getSapCostValue(f)}`
+                          : `${formatFieldValue(field.value)}`}
+                      </span>
+                      <span>{f.isSapProject ? '€' : 'keur'}</span>
+                    </div>
+                  ) : (
+                    <>
+                      <TextInput
+                        disabled={disabled}
+                        className="list-field-input"
+                        {...field}
+                        value={field.value ?? ''}
+                        onBlur={() => {
+                          if (typeof field.value === 'string') {
+                            const stripped = stripLeadingZeros(field.value);
+                            if (stripped !== field.value) {
+                              field.onChange(stripped);
+                            }
+                          }
+                          field.onBlur();
+                        }}
+                        type="text"
+                        inputMode="numeric"
+                        label={''}
+                        hideLabel={true}
+                        id={field.name}
+                        readOnly={!editing || f.readOnly}
+                        invalid={!!error}
+                        errorText={error?.message}
+                      />
+                    </>
+                  )}
+                </div>
+              );
+            }}
           />
         ))}
       </div>

@@ -179,17 +179,6 @@ tr.active .edit-timeline-button {
 .project-cell-input:focus {
   @apply border-coat-of-arms rounded-[3px] border-2 outline-hidden;
 }
-/* Hide arrows from number input in Chrome, Safari, Edge, Opera */
-.project-cell-input::-webkit-outer-spin-button,
-.project-cell-input::-webkit-inner-spin-button {
-  -webkit-appearance: none;
-  margin: 0;
-}
-
-/* Hide arrows from number input in Firefox */
-.project-cell-input[type='number'] {
-  -moz-appearance: textfield;
-}
 
 /* When a year is selected overwrite the box shadow for indicating the cell type */
 .project-cell.selected-year.current-year {
