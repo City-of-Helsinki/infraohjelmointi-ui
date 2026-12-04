@@ -324,17 +324,34 @@ describe('SearchResultsView', () => {
         'searchOrder.project',
         'searchOrder.group',
         'searchOrder.phase',
+        'searchOrder.alphabetical',
+        'searchOrder.alphabeticalDesc',
       ];
 
       expect(await findByTestId('search-order-dropdown')).toBeInTheDocument();
 
       await user.click(await findByRole('combobox', { name: /order/i }));
 
-      orderOptions.forEach(async (oo) => expect((await findAllByText(oo))[0]).toBeInTheDocument());
+      for (const option of orderOptions) {
+        expect((await findAllByText(option))[0]).toBeInTheDocument();
+      }
 
       await user.click(await findByText('searchOrder.project'));
 
       expect(mockedAxios.get.mock.lastCall![0].includes('&order=project')).toBe(true);
+    });
+
+    it.each([
+      ['searchOrder.alphabetical', 'alphabetical'],
+      ['searchOrder.alphabeticalDesc', 'alphabetical_desc'],
+    ])('requests alphabetical order with API value %s', async (label, order) => {
+      mockedAxios.get.mockResolvedValueOnce(mockSearchResults);
+
+      const { user, findByRole, findByText } = await render(searchActiveState);
+      await user.click(await findByRole('combobox', { name: /order/i }));
+      await user.click(await findByText(label));
+
+      expect(mockedAxios.get.mock.lastCall![0]).toContain(`&order=${order}`);
     });
   });
 
