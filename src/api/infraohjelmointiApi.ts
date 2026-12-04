@@ -78,6 +78,7 @@ export const infraohjelmointiApi = createApi({
     'Groups',
     'TalpaProjectOpening',
     'PersonalDataRetention',
+    'AppStateValues',
   ],
   // Endpoints are injected in other files in order to keep them modular
   endpoints: () => ({}),

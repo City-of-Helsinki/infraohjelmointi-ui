@@ -12,7 +12,6 @@ import groupReducer from './reducers/groupSlice';
 import eventsReducer from './reducers/eventsSlice';
 import planningReducer from './reducers/planningSlice';
 import sapCostReducer from './reducers/sapCostSlice';
-import appStateValuesReducer from './reducers/appStateValueSlice';
 import { infraohjelmointiApi } from './api/infraohjelmointiApi';
 
 // Add slices (reducers) here, this is imported into the test-utils for providing the redux state into tests
@@ -30,7 +29,6 @@ export const storeItems = {
   events: eventsReducer,
   planning: planningReducer,
   sapCosts: sapCostReducer,
-  appStateValues: appStateValuesReducer,
   [infraohjelmointiApi.reducerPath]: infraohjelmointiApi.reducer,
 };
 

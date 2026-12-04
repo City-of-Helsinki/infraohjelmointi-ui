@@ -265,7 +265,7 @@ describe('projectForm', () => {
     expect(within(await findByTestId('estPlanningStart')).getByRole('button')).toBeDisabled();
     expect(within(await findByTestId('programmed')).getByRole('textbox')).toBeDisabled();
     expect(screen.queryByTestId('programmed-0')).not.toBeInTheDocument();
-    expect(within(await findByTestId('realizedCostLabel')).queryByRole('spinbutton')).toBeNull();
+    expect(within(await findByTestId('realizedCostLabel')).queryByRole('textbox')).toBeNull();
   });
 
   it('preserves normal controls when the user is not viewer-only', async () => {
@@ -563,7 +563,17 @@ describe('projectForm', () => {
     expect(await findByDisplayValue(matchExact(expectedValue))).toBeInTheDocument();
   });
 
-  it.each(['hkrId', 'planningStartYear', 'constructionEndYear'])(
+  it.each([
+    'hkrId',
+    'planningStartYear',
+    'constructionEndYear',
+    'projectCostForecast',
+    'projectWorkQuantity',
+    'planningCostForecast',
+    'planningWorkQuantity',
+    'constructionCostForecast',
+    'constructionWorkQuantity',
+  ])(
     'shows a whole number error and does not patch when %s has non-numeric characters',
     async (fieldName) => {
       const { user, findByRole, findByTestId } = await render();

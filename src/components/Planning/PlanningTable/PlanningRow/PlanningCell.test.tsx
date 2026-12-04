@@ -136,9 +136,11 @@ describe('PlanningCell', () => {
     const editButton = screen.getByTestId(`edit-framed-budget-${id}-${year}`);
     await userEvent.click(editButton);
 
-    const input = screen.getByRole('spinbutton');
+    const input = screen.getByRole('textbox');
+    expect(input).toHaveAttribute('inputmode', 'numeric');
     await userEvent.clear(input);
-    await userEvent.type(input, String(updatedFrameBudget));
+    await userEvent.type(input, `-${updatedFrameBudget}abc`);
+    expect(input).toHaveValue(String(updatedFrameBudget));
     fireEvent.blur(input);
 
     await waitFor(() => {

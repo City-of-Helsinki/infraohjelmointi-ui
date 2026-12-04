@@ -1,3 +1,4 @@
+import { IAppStateValue } from '@/interfaces/adminInterfaces';
 import {
   IProject,
   IProjectHistoryRequest,
@@ -6,7 +7,11 @@ import {
   IProjectPostRequestObject,
   IPwProjectNameResponse,
 } from '@/interfaces/projectInterfaces';
+import { clearLoading, setLoading } from '@/reducers/loaderSlice';
+import { notifyError, notifySuccess } from '@/reducers/notificationSlice';
 import { infraohjelmointiApi } from './infraohjelmointiApi';
+
+const UPDATE_FORCED_TO_FRAME_DATA_LOADER_ID = 'update-forced-to-frame-data';
 
 export const projectApi = infraohjelmointiApi.injectEndpoints({
   endpoints: (build) => ({
@@ -69,6 +74,42 @@ export const projectApi = infraohjelmointiApi.injectEndpoints({
         'ProjectTasks',
       ],
     }),
+    patchForcedToFrameProjects: build.mutation<IAppStateValue, void>({
+      query: () => ({
+        url: '/projects/bulk-update/forced-to-frame/',
+        method: 'PATCH',
+      }),
+      invalidatesTags: ['AppStateValues', 'Projects', 'Classes', 'Groups', 'Locations'],
+      async onQueryStarted(_, { dispatch, queryFulfilled }) {
+        dispatch(
+          setLoading({
+            text: 'Update all forced to frame data',
+            id: UPDATE_FORCED_TO_FRAME_DATA_LOADER_ID,
+          }),
+        );
+        try {
+          await queryFulfilled;
+          dispatch(
+            notifySuccess({
+              message: 'forcedToFrameUpdated',
+              title: 'updateSuccessful',
+              type: 'toast',
+              duration: 5000,
+            }),
+          );
+        } catch {
+          dispatch(
+            notifyError({
+              message: 'forcedToFrameDataUpdateError',
+              type: 'notification',
+              title: 'patchError',
+            }),
+          );
+        } finally {
+          dispatch(clearLoading(UPDATE_FORCED_TO_FRAME_DATA_LOADER_ID));
+        }
+      },
+    }),
   }),
   overrideExisting: false,
 });
@@ -82,4 +123,5 @@ export const {
   usePostProjectMutation,
   usePatchProjectMutation,
   useDeleteProjectMutation,
+  usePatchForcedToFrameProjectsMutation,
 } = projectApi;

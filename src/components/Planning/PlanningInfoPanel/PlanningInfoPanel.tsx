@@ -1,7 +1,7 @@
 import { Button, ButtonVariant, IconAngleLeft } from 'hds-react';
 import { useTranslation } from 'react-i18next';
 import './styles.css';
-import { useLocation, useNavigate } from 'react-router';
+import { useLocation, useNavigate, createSearchParams } from 'react-router';
 import { useCallback, useMemo } from 'react';
 import { useAppSelector } from '@/hooks/common';
 import {
@@ -9,7 +9,6 @@ import {
   selectPlanningMode,
   selectSelections,
 } from '@/reducers/planningSlice';
-import { createSearchParams } from 'react-router';
 
 const PlanningInfoPanel = () => {
   const { t } = useTranslation();

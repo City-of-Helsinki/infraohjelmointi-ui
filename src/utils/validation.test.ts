@@ -21,3 +21,15 @@ describe('validateNumericString', () => {
     },
   );
 });
+
+describe('validateNumericString with allowZeroDecimals', () => {
+  const { pattern } = validateNumericString(t, { allowZeroDecimals: true });
+
+  it.each(['0', '500', '500.0', '500.00'])('accepts %s', (value) => {
+    expect(pattern.value.test(value)).toBe(true);
+  });
+
+  it.each(['500.5', '500.000', '500.', '500,00', '-1', 'abc'])('rejects "%s"', (value) => {
+    expect(pattern.value.test(value)).toBe(false);
+  });
+});

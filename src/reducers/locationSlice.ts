@@ -45,9 +45,7 @@ const initialState: ILocationState = {
 };
 
 const getLocationsForParent = (allLocations: Array<ILocation>, parents: Array<ILocation>) =>
-  parents.length
-    ? allLocations?.filter((al) => parents.findIndex((p) => p.id === al.parent) !== -1)
-    : [];
+  parents.length ? allLocations?.filter((al) => parents.some((p) => p.id === al.parent)) : [];
 
 export const separateLocationsIntoHierarchy = (
   allLocations: Array<ILocation>,

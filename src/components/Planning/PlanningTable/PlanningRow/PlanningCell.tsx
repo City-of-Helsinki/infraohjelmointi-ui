@@ -267,7 +267,8 @@ const PlanningCell: FC<IPlanningCellProps> = ({ type, id, cell, name }) => {
               autoFocus
               id="edit-frame-budget-input"
               className="frame-budget-input"
-              type="number"
+              type="text"
+              inputMode="numeric"
               onBlur={onPatchFrameBudget}
               ref={editFrameBudgetInputRef}
               value={value}

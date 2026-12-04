@@ -34,7 +34,7 @@ const PlanningForecastSums: FC<IPlanningForecastSums> = ({ type, id, cell, sapCo
 
   const [editBudgetChange, setEditBudgetChange] = useState(false);
 
-  const { value, onChange, setInputValue } = useNumberInput(budgetChange);
+  const { value, onChange, setInputValue } = useNumberInput(budgetChange, { allowNegative: true });
 
   const onEditBudgetChange = useCallback(() => setEditBudgetChange((current) => !current), []);
 
@@ -59,7 +59,7 @@ const PlanningForecastSums: FC<IPlanningForecastSums> = ({ type, id, cell, sapCo
 
   const onPatchBudgetChange = () => {
     // Don't send request including empty budgetChange info
-    if (!value) {
+    if (!value || value === '-') {
       return;
     }
 
@@ -141,7 +141,7 @@ const PlanningForecastSums: FC<IPlanningForecastSums> = ({ type, id, cell, sapCo
             autoFocus
             id="edit-budget-change-input"
             className="budget-change-input"
-            type="number"
+            type="text"
             onBlur={onPatchBudgetChange}
             ref={editBudgetChangeInputRef}
             value={value}

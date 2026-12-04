@@ -12,7 +12,8 @@ import {
 } from '@/utils/projectPhaseDetails';
 import { notifyError, notifySuccess } from '@/reducers/notificationSlice';
 import { useGetProjectByIdQuery, usePatchProjectMutation } from '@/api/projectApi';
-import TextField from '@/components/shared/TextField';
+import NumericTextField from '@/components/shared/NumericTextField';
+import { validateMaxLength } from '@/utils/validation';
 import { Button, ButtonVariant, Dialog, Notification, Option, Select } from 'hds-react';
 import { FC, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Controller, SubmitErrorHandler, useWatch } from 'react-hook-form';
@@ -514,11 +515,13 @@ const MyWorkloadEditDialog: FC<MyWorkloadEditDialogProps> = ({
               </h3>
 
               <div className={classes.editDialogPlanningEstimateRow}>
-                <TextField
+                <NumericTextField
                   id="my-workload-edit-planning-cost-forecast"
                   name="planningCostForecast"
                   label="myWorkloadView.table.costEstimate"
                   control={control}
+                  rules={validateMaxLength(10, t)}
+                  allowZeroDecimals
                   helperText={t('keur')}
                 />
                 <Controller
@@ -538,11 +541,13 @@ const MyWorkloadEditDialog: FC<MyWorkloadEditDialogProps> = ({
                     />
                   )}
                 />
-                <TextField
+                <NumericTextField
                   id="my-workload-edit-planning-work-quantity"
                   name="planningWorkQuantity"
                   label="myWorkloadView.table.workQuantity"
                   control={control}
+                  rules={validateMaxLength(10, t)}
+                  allowZeroDecimals
                   helperText={t('m2')}
                 />
               </div>
@@ -555,11 +560,13 @@ const MyWorkloadEditDialog: FC<MyWorkloadEditDialogProps> = ({
               </h3>
 
               <div className={classes.editDialogPlanningEstimateRow}>
-                <TextField
+                <NumericTextField
                   id="my-workload-edit-construction-cost-forecast"
                   name="constructionCostForecast"
                   label="myWorkloadView.table.costEstimate"
                   control={control}
+                  rules={validateMaxLength(10, t)}
+                  allowZeroDecimals
                   helperText={t('keur')}
                 />
                 <Controller
@@ -579,11 +586,13 @@ const MyWorkloadEditDialog: FC<MyWorkloadEditDialogProps> = ({
                     />
                   )}
                 />
-                <TextField
+                <NumericTextField
                   id="my-workload-edit-construction-work-quantity"
                   name="constructionWorkQuantity"
                   label="myWorkloadView.table.workQuantity"
                   control={control}
+                  rules={validateMaxLength(10, t)}
+                  allowZeroDecimals
                   helperText={t('m2')}
                 />
               </div>
