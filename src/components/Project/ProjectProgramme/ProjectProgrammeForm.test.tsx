@@ -1,4 +1,4 @@
-import { act, fireEvent, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Route } from 'react-router';
 import { renderWithProviders } from '@/utils/testUtils';
@@ -531,7 +531,7 @@ describe('ProjectProgrammeForm save logic', () => {
       'www.news.com',
     );
     await user.type(
-      screen.getByRole('textbox', { name: 'projectProgrammeForm.linkDescription 2' }),
+      within(screen.getByTestId('basicInfo.links.1.description')).getByRole('textbox'),
       'News',
     );
     expect(screen.queryByRole('link', { name: /www\.news\.com/ })).not.toBeInTheDocument();
@@ -576,7 +576,7 @@ describe('ProjectProgrammeForm save logic', () => {
     );
     await user.click(screen.getByRole('button', { name: 'projectProgrammeForm.addNewLink' }));
     await user.type(
-      screen.getByRole('textbox', { name: 'projectProgrammeForm.linkDescription 2' }),
+      within(screen.getByTestId('basicInfo.links.1.description')).getByRole('textbox'),
       'Description only',
     );
     await user.click(screen.getByRole('button', { name: 'projectProgrammeForm.saveDraft' }));
@@ -614,7 +614,7 @@ describe('ProjectProgrammeForm save logic', () => {
       ),
     );
     await user.type(
-      screen.getByRole('textbox', { name: 'projectProgrammeForm.linkDescription 1' }),
+      within(screen.getByTestId('basicInfo.links.0.description')).getByRole('textbox'),
       'Updated description',
     );
     await user.click(screen.getByRole('button', { name: 'projectProgrammeForm.saveDraft' }));

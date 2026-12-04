@@ -61,7 +61,9 @@ function ProjectProgrammeLinksField({
             />
             <TextAreaField
               name={`${section}.links.${index}.description`}
-              label={`${t('projectProgrammeForm.linkDescription')} ${index + 1}`}
+              label={t('projectProgrammeForm.linkDescription', {
+                linkNumber: index + 1,
+              })}
               rules={{
                 validate: (value) =>
                   !value?.trim() ||
