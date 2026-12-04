@@ -36,14 +36,17 @@ export const projectProgrammeApi = infraohjelmointiApi.injectEndpoints({
         method: 'POST',
         data: request,
       }),
-      invalidatesTags: [{ type: 'ProjectProgrammes' }],
+      invalidatesTags: [{ type: 'ProjectProgrammes' }, { type: 'Projects' }],
     }),
     postSwitchProjectProgrammeType: build.mutation<IProjectProgramme, string>({
       query: (id: string) => ({
         url: `/project-programmes/${id}/switch-type/`,
         method: 'POST',
       }),
-      invalidatesTags: (result, error, id) => [{ type: 'ProjectProgrammes', id }],
+      invalidatesTags: (result, error, id) => [
+        { type: 'ProjectProgrammes', id },
+        { type: 'Projects' },
+      ],
     }),
     transitionProjectProgrammeStatus: build.mutation<
       IProjectProgrammeTransitionResponse,
@@ -54,7 +57,10 @@ export const projectProgrammeApi = infraohjelmointiApi.injectEndpoints({
         method: 'POST',
         data: { to },
       }),
-      invalidatesTags: (result, error, arg) => [{ type: 'ProjectProgrammes', id: arg.id }],
+      invalidatesTags: (result, error, arg) => [
+        { type: 'ProjectProgrammes', id: arg.id },
+        { type: 'Projects' },
+      ],
     }),
     transitionProjectProgrammeSectionStatus: build.mutation<
       IProjectProgrammeSectionTransitionResponse,
