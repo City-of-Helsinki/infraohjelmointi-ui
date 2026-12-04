@@ -3,10 +3,10 @@ import {
   formatPdfValue,
   getPdfLinks,
   getProjectProgrammePdfFileName,
-  isSafeHttpUrl,
 } from './projectProgrammePdfUtils';
 import { getFieldsForSection } from '../sections/projectProgrammeSectionFields';
 import { BASIC_INFO_BRIEF_FIELDS, BASIC_INFO_FULL_FIELDS } from '../sections/BasicInfoSection';
+import { toSafeUrl } from '@/utils/urlUtils';
 
 describe('projectProgrammePdfUtils', () => {
   it('formats empty values as a dash', () => {
@@ -24,16 +24,17 @@ describe('projectProgrammePdfUtils', () => {
 
   it('returns only non-empty links', () => {
     expect(getPdfLinks([{ value: 'https://a.fi' }, { value: ' ' }, { value: '' }])).toEqual([
-      'https://a.fi',
+      { value: 'https://a.fi' },
     ]);
     expect(getPdfLinks(null)).toEqual([]);
   });
 
-  it('only treats http(s) urls as safe', () => {
-    expect(isSafeHttpUrl('https://hel.fi')).toBe(true);
-    expect(isSafeHttpUrl('http://hel.fi')).toBe(true);
-    expect(isSafeHttpUrl('javascript:alert(1)')).toBe(false);
-    expect(isSafeHttpUrl('hel.fi')).toBe(false);
+  it('only enables the same safe links as construction handover', () => {
+    expect(toSafeUrl('www.news.com')).toBeNull();
+    expect(toSafeUrl('ftp://example.com')).toBeNull();
+    expect(toSafeUrl('javascript:alert(1)')).toBeNull();
+    expect(toSafeUrl('https://example.com')).toBe('https://example.com/');
+    expect(toSafeUrl('pw:some-link')).toBe('pw:some-link');
   });
 
   it('builds a safe file name', () => {

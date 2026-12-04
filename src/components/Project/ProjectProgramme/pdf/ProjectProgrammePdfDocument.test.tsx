@@ -60,7 +60,13 @@ describe('ProjectProgrammePdfDocument', () => {
         projectName: 'Mock project',
         district: { name: 'Kallio' },
         summary: 'Summary text',
-        links: [{ value: 'https://hel.fi' }, { value: 'javascript:alert(1)' }],
+        links: [
+          { value: 'https://hel.fi', description: 'City website' },
+          { value: 'www.news.com', description: 'News' },
+          { value: 'pw:some-link' },
+          { value: 'ftp://example.com' },
+          { value: 'javascript:alert(1)' },
+        ],
       },
     });
 
@@ -75,8 +81,18 @@ describe('ProjectProgrammePdfDocument', () => {
     expect(screen.getAllByText('-').length).toBeGreaterThan(0);
     expect(screen.getByRole('link', { name: 'https://hel.fi' })).toHaveAttribute(
       'href',
-      'https://hel.fi',
+      'https://hel.fi/',
     );
+    expect(screen.getByText('City website')).toBeInTheDocument();
+    expect(screen.getByText('News')).toBeInTheDocument();
+    expect(screen.getByText('www.news.com')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'www.news.com' })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'pw:some-link' })).toHaveAttribute(
+      'href',
+      'pw:some-link',
+    );
+    expect(screen.getByText('ftp://example.com')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'ftp://example.com' })).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'javascript:alert(1)' })).not.toBeInTheDocument();
     expect(screen.getByText('javascript:alert(1)')).toBeInTheDocument();
     expect(screen.queryByRole('img')).not.toBeInTheDocument();

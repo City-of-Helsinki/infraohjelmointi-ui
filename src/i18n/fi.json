@@ -647,6 +647,8 @@
     "otherConsiderations": "Muuta",
     "links": "Linkit",
     "linkLabel": "Linkki",
+    "linkDescription": "Linkin {{linkNumber}} kuvaus",
+    "linkRequiredForDescription": "Lisää linkki, jota kuvaus koskee.",
     "addNewLink": "Lisää uusi linkki",
     "trafficPlanningCriteriaSectionTitle": "Liikenteelliset suunnitteluperusteet",
     "trafficPlanningCriteriaCardTitle": "Liikenteelliset suunnitteluperusteet",

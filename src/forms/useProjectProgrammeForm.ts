@@ -43,24 +43,21 @@ function getLinksValue(
   links?: IProjectProgrammeBasicInfo['links'] | IProjectProgrammeDesignCriteria['links'],
 ): IProjectProgrammeLinkFormItem[] {
   if (!hasItems(links)) {
-    return [{ value: '' }];
+    return [{ value: '', description: '' }];
   }
 
   const normalizedLinks = links
-    .map((link) => {
-      if (typeof link === 'string') {
-        return { value: getTextValue(link) };
-      }
-
-      return { value: getTextValue(link?.value) };
-    })
+    .map((link) => ({
+      value: getTextValue(link.value),
+      description: getTextValue(link.description),
+    }))
     .filter((link) => link.value !== '');
 
   if (hasItems(normalizedLinks)) {
     return normalizedLinks;
   }
 
-  return [{ value: '' }];
+  return [{ value: '', description: '' }];
 }
 
 function getBasicInfoValues(

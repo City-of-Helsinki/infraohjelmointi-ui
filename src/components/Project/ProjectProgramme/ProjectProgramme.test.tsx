@@ -596,7 +596,9 @@ describe('ProjectProgramme', () => {
     expect(screen.getByDisplayValue('Saved zoning')).toBeInTheDocument();
     expect(screen.getByDisplayValue('Saved site values')).toBeInTheDocument();
     expect(screen.getByDisplayValue('Saved public area services')).toBeInTheDocument();
-    expect(screen.getByDisplayValue('https://saved-design-link.fi')).toBeInTheDocument();
+    expect(
+      screen.getByRole('link', { name: /https:\/\/saved-design-link\.fi/ }),
+    ).toBeInTheDocument();
   });
 
   it('shows start project programme card when project programme does not exist yet', async () => {

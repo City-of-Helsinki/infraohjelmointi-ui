@@ -34,14 +34,14 @@ describe('useProjectProgrammeForm', () => {
         planningAndImplementationFeasibility: '',
         specialConsiderations: '',
         otherConsiderations: '',
-        links: [{ value: '' }],
+        links: [{ value: '', description: '' }],
       },
       designCriteria: {
         ...emptyAttachments,
         guidingZoningRegulations: '',
         siteValuesProtectionAndSignificance: '',
         relationshipToPublicAreaServices: '',
-        links: [{ value: '' }],
+        links: [{ value: '', description: '' }],
       },
       trafficPlanningCriteria: {
         ...emptyAttachments,
@@ -54,7 +54,7 @@ describe('useProjectProgrammeForm', () => {
         accessibility: '',
         noiseManagement: '',
         winterMaintenance: '',
-        links: [{ value: '' }],
+        links: [{ value: '', description: '' }],
       },
       urbanSpacingPlanningCriteria: {
         ...emptyAttachments,
@@ -69,24 +69,24 @@ describe('useProjectProgrammeForm', () => {
         equipmentAndFurnishings: '',
         waters: '',
         stormwaterManagement: '',
-        links: [{ value: '' }],
+        links: [{ value: '', description: '' }],
       },
       maintenanceNeeds: {
         ...emptyAttachments,
         maintenanceNeeds: '',
-        links: [{ value: '' }],
+        links: [{ value: '', description: '' }],
       },
       interactionAndRelatedProjects: {
         ...emptyAttachments,
         collaborationAndExperts: '',
         interactionNotes: '',
-        links: [{ value: '' }],
+        links: [{ value: '', description: '' }],
       },
       otherAttachments: {
         attachments: [],
         newFiles: [],
         removedAttachmentIds: [],
-        links: [{ value: '' }],
+        links: [{ value: '', description: '' }],
       },
     });
   });
@@ -108,7 +108,7 @@ describe('useProjectProgrammeForm', () => {
       guidingZoningRegulations: 'Zoning',
       siteValuesProtectionAndSignificance: 'Site values',
       relationshipToPublicAreaServices: 'Public area services',
-      links: [{ value: 'https://design.fi' }],
+      links: [{ value: 'https://design.fi', description: '' }],
     });
   });
 
@@ -125,7 +125,7 @@ describe('useProjectProgrammeForm', () => {
     expect(result.current.getValues('maintenanceNeeds')).toEqual({
       ...emptyAttachments,
       maintenanceNeeds: 'Regular maintenance required',
-      links: [{ value: 'https://maintenance.fi' }],
+      links: [{ value: 'https://maintenance.fi', description: '' }],
     });
   });
 
@@ -154,7 +154,7 @@ describe('useProjectProgrammeForm', () => {
       accessibility: 'Accessibility info',
       noiseManagement: '',
       winterMaintenance: '',
-      links: [{ value: 'https://traffic.fi' }],
+      links: [{ value: 'https://traffic.fi', description: '' }],
     });
   });
 
@@ -183,7 +183,7 @@ describe('useProjectProgrammeForm', () => {
       equipmentAndFurnishings: '',
       waters: '',
       stormwaterManagement: '',
-      links: [{ value: 'https://urban.fi' }],
+      links: [{ value: 'https://urban.fi', description: '' }],
     });
   });
 
@@ -202,7 +202,7 @@ describe('useProjectProgrammeForm', () => {
       ...emptyAttachments,
       collaborationAndExperts: 'Collaboration info',
       interactionNotes: 'Interaction notes',
-      links: [{ value: 'https://interaction.fi' }],
+      links: [{ value: 'https://interaction.fi', description: '' }],
     });
   });
 
@@ -222,7 +222,7 @@ describe('useProjectProgrammeForm', () => {
     expect(basicInfo?.projectName).toBe('Mock project');
     expect(basicInfo?.district).toBe('Keskinen');
     expect(basicInfo?.summary).toBe('');
-    expect(basicInfo?.links).toEqual([{ value: 'https://basic.fi' }]);
+    expect(basicInfo?.links).toEqual([{ value: 'https://basic.fi', description: '' }]);
   });
 
   it('re-hydrates all sections when saved data changes', () => {
@@ -279,36 +279,44 @@ describe('useProjectProgrammeForm', () => {
     expect(result.current.formState.isDirty).toBe(false);
   });
 
-  it('normalizes links from strings, drops empty ones and falls back to one empty link for all sections', () => {
-    const formData = {
-      basicInfo: { links: ['https://one.fi', '', 'https://two.fi'] },
+  it('normalizes link objects, drops empty ones and falls back to one empty link for all sections', () => {
+    const formData: IProjectProgrammeForm = {
+      basicInfo: {
+        links: [
+          { value: 'https://one.fi', description: 'First' },
+          { value: '' },
+          { value: 'https://two.fi' },
+        ],
+      },
       designCriteria: { links: [{ value: '' }] },
-      trafficPlanningCriteria: { links: ['https://traffic.fi'] },
-      urbanSpacingPlanningCriteria: { links: ['https://urban.fi', '', null] },
-      maintenanceNeeds: { links: ['https://maintenance.fi', '', null] },
+      trafficPlanningCriteria: { links: [{ value: 'https://traffic.fi' }] },
+      urbanSpacingPlanningCriteria: { links: [{ value: 'https://urban.fi' }, { value: '' }] },
+      maintenanceNeeds: { links: [{ value: 'https://maintenance.fi' }, { value: '' }] },
       interactionAndRelatedProjects: {
         links: [{ value: '' }, { value: 'https://interaction.fi' }],
       },
-    } as unknown as IProjectProgrammeForm;
+    };
 
     const { result } = renderHook(() => useProjectProgrammeForm(formData), { wrapper });
 
     expect(result.current.getValues('basicInfo.links')).toEqual([
-      { value: 'https://one.fi' },
-      { value: 'https://two.fi' },
+      { value: 'https://one.fi', description: 'First' },
+      { value: 'https://two.fi', description: '' },
     ]);
-    expect(result.current.getValues('designCriteria.links')).toEqual([{ value: '' }]);
+    expect(result.current.getValues('designCriteria.links')).toEqual([
+      { value: '', description: '' },
+    ]);
     expect(result.current.getValues('trafficPlanningCriteria.links')).toEqual([
-      { value: 'https://traffic.fi' },
+      { value: 'https://traffic.fi', description: '' },
     ]);
     expect(result.current.getValues('urbanSpacingPlanningCriteria.links')).toEqual([
-      { value: 'https://urban.fi' },
+      { value: 'https://urban.fi', description: '' },
     ]);
     expect(result.current.getValues('maintenanceNeeds.links')).toEqual([
-      { value: 'https://maintenance.fi' },
+      { value: 'https://maintenance.fi', description: '' },
     ]);
     expect(result.current.getValues('interactionAndRelatedProjects.links')).toEqual([
-      { value: 'https://interaction.fi' },
+      { value: 'https://interaction.fi', description: '' },
     ]);
   });
 });
