@@ -66,4 +66,5 @@ export interface IProjectSearchRequest extends Omit<
 }
 
 export type SearchLimit = '10' | '20' | '30';
-export type SearchOrder = 'new' | 'old' | 'project' | 'group' | 'phase';
+export type SearchOrder =
+  'new' | 'old' | 'project' | 'group' | 'phase' | 'alphabetical' | 'alphabetical_desc';
