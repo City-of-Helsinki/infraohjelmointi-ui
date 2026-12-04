@@ -203,6 +203,31 @@ describe('App', () => {
     });
   });
 
+  describe('before the user is loaded', () => {
+    const renderWithoutUser = async (route: string) =>
+      await act(async () =>
+        renderWithProviders(
+          <Route path="*" element={<App />} />,
+          { preloadedState: { auth: { user: null, error: null } } },
+          { route },
+        ),
+      );
+
+    it('does not fetch app data or render data routes', async () => {
+      const { queryByText } = await renderWithoutUser('/something-that-does-not-match');
+
+      expect(mockedAxios).not.toHaveBeenCalled();
+      expect(mockedAxios.get).not.toHaveBeenCalled();
+      expect(queryByText('error.pageNotFound')).not.toBeInTheDocument();
+    });
+
+    it('renders the access denied view', async () => {
+      const { findByText } = await renderWithoutUser('/access-denied');
+
+      expect(await findByText('error.accessDenied')).toBeInTheDocument();
+    });
+  });
+
   it('catches a failed planning classes fetch', async () => {
     const { store } = await render();
 

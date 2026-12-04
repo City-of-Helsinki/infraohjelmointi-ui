@@ -1,4 +1,3 @@
-import { IAppStateValue } from '@/interfaces/adminInterfaces';
 import { IFreeSearchResults } from '@/interfaces/common';
 import {
   IProject,
@@ -32,15 +31,6 @@ export const patchProjects = async (
 ): Promise<Array<IProject>> => {
   try {
     const res = await axios.patch(`${API_URL}/projects/bulk-update/`, request.data);
-    return res.data;
-  } catch (e) {
-    return Promise.reject(e);
-  }
-};
-
-export const patchForcedToFrameProjects = async (): Promise<IAppStateValue> => {
-  try {
-    const res = await axios.patch(`${API_URL}/projects/bulk-update/forced-to-frame/`);
     return res.data;
   } catch (e) {
     return Promise.reject(e);
