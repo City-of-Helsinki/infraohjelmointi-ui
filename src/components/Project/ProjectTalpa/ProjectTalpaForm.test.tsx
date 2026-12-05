@@ -2,6 +2,7 @@ import ProjectTalpaForm, { mapTalpaFormToRequest } from './ProjectTalpaForm';
 import { BudgetItemNumber } from './budgetItemNumber';
 import { IProjectTalpaForm } from '@/interfaces/formInterfaces';
 import { IOption } from '@/interfaces/common';
+import { preConstructionTemplateProjectOptions } from './templateProjectOptions';
 import {
   ITalpaProjectOpening,
   TalpaPriority,
@@ -61,7 +62,8 @@ async function render(talpaProjectOverrides: Partial<ITalpaProjectOpening> = {})
 describe('talpa form', () => {
   describe('map talpa form data to request', () => {
     it('maps a creation request for a pre-construction project', () => {
-      const templateOption: IOption = { label: 'Template Option', value: 'template-1' };
+      // Real option: its descriptive label exceeds the API's 50-char limit, so only the code may be sent
+      const templateOption: IOption = preConstructionTemplateProjectOptions[0];
 
       const formData: IProjectTalpaForm = {
         budgetItemNumber: BudgetItemNumber.PreConstruction,
@@ -91,7 +93,7 @@ describe('talpa form', () => {
         subject: TalpaSubject.Uusi,
         budgetAccount: '8 03 01 01 Uudisrakentaminen',
         projectNumberRangeId: 'range-1',
-        templateProject: 'Template Option',
+        templateProject: '2814E00005',
         projectTypeId: 'project-type-id',
         priority: TalpaPriority.Normaali,
         projectName: 'Talpa Demo',
@@ -157,6 +159,17 @@ describe('talpa form', () => {
         readiness: TalpaReadiness.Valmis,
         project: 'project-2',
       });
+    });
+
+    it('sends an empty template project when the pre-construction select has been reset', () => {
+      // Switching budget item from infra to pre-construction resets the field to ''
+      const formData = {
+        budgetItemNumber: BudgetItemNumber.PreConstruction,
+        templateProject: '',
+        readiness: { label: TalpaReadiness.Kesken, value: TalpaReadiness.Kesken },
+      } as IProjectTalpaForm;
+
+      expect(mapTalpaFormToRequest(formData, 'create', 'project-3').templateProject).toBe('');
     });
   });
 
