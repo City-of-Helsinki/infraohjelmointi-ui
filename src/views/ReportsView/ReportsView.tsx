@@ -1,5 +1,5 @@
 import { ReportRow } from '@/components/Report';
-import { reports } from '@/interfaces/reportInterfaces';
+import { reportGroups } from '@/interfaces/reportInterfaces';
 import { useTranslation } from 'react-i18next';
 import { useAppDispatch, useAppSelector } from '@/hooks/common';
 import './styles.css';
@@ -23,11 +23,16 @@ const ReportsView = () => {
 
   return (
     <div className="reports-view" data-testid="reports-view">
-      <h1 className="reports-title" data-testid="reports-title">
+      <h1 className="heading-xl" data-testid="reports-title">
         {t('reports')}
       </h1>
-      {reports.map((r) => (
-        <ReportRow key={r} type={r} />
+      {reportGroups.map((group) => (
+        <section key={group.id} className="reports-group" data-testid={`reports-group-${group.id}`}>
+          <h2 className="heading-l">{t(`reportGroups.${group.id}`)}</h2>
+          {group.reports.map((r) => (
+            <ReportRow key={r} type={r} />
+          ))}
+        </section>
       ))}
     </div>
   );

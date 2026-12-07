@@ -21,7 +21,7 @@ import { buildPlanningTableRows } from '@/hooks/usePlanningRows';
 import { listsApi } from '@/api/listsApi';
 import { FRESH_FETCH } from '@/api/infraohjelmointiApi';
 import { IListItem } from '@/interfaces/common';
-import { Option } from 'hds-react';
+import { Option, Tooltip } from 'hds-react';
 import ReportYearSelect from './ReportYearSelect/ReportYearSelect';
 
 interface IReportRowProps {
@@ -189,9 +189,14 @@ const ReportRow: FC<IReportRowProps> = ({ type }) => {
   return (
     <div className="report-row-container" data-testid={`report-row-${type}`}>
       {/* report title */}
-      <h3 className="report-title" data-testid={`report-title-${type}`}>
-        {t(`report.${type}.rowTitle`)}
-      </h3>
+      <div className="report-title-container">
+        <h3 className="report-title" data-testid={`report-title-${type}`}>
+          {t(`report.${type}.rowTitle`)}
+        </h3>
+        <Tooltip buttonLabel={t(`report.tooltipButtonAriaLabel`)}>
+          {t(`report.${type}.tooltip`)}
+        </Tooltip>
+      </div>
       {(type === 'constructionProgram' || type === 'constructionProgramForcedToFrame') && (
         <p>{t(`report.warrantyPeriodPhaseNotIncluded`)}</p>
       )}

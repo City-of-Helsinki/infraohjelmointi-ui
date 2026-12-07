@@ -3,6 +3,6 @@
   @apply my-10 mr-20 ml-14 flex flex-col;
 }
 
-.reports-title {
-  @apply text-heading-l;
+.reports-group {
+  @apply mt-8 flex flex-col;
 }

@@ -52,19 +52,33 @@ export type IPlanningData = {
   initialSelections: IPlanningRowSelections;
 };
 
-export const reports = [
-  'operationalEnvironmentAnalysis',
-  'operationalEnvironmentAnalysisForcedToFrame',
-  'strategy',
-  'strategyForcedToFrame',
-  'forecastReport',
-  'constructionProgramForecast',
-  'constructionProgram',
-  'constructionProgramForcedToFrame',
-  'budgetBookSummary',
-  'financialStatement',
-  'coordinationViewReport',
+export const reportGroups = [
+  {
+    id: 'forecastReports',
+    reports: ['constructionProgramForecast', 'forecastReport'],
+  },
+  {
+    id: 'strategyReports',
+    reports: ['strategy', 'strategyForcedToFrame'],
+  },
+  {
+    id: 'budget',
+    reports: [
+      'operationalEnvironmentAnalysis',
+      'operationalEnvironmentAnalysisForcedToFrame',
+      'constructionProgram',
+      'constructionProgramForcedToFrame',
+      'budgetBookSummary',
+      'financialStatement',
+    ],
+  },
+  {
+    id: 'otherReports',
+    reports: ['coordinationViewReport'],
+  },
 ] as const;
+
+export const reports = reportGroups.flatMap((g) => g.reports);
 
 export interface IConstructionProgramCsvRow {
   [key: string]: string | undefined;
@@ -96,7 +110,8 @@ export enum Reports {
   CoordinationViewReport = 'coordinationViewReport',
 }
 
-export type ReportType = (typeof reports)[number];
+export type ReportType = (typeof reportGroups)[number]['reports'][number];
+export type ReportGroupId = (typeof reportGroups)[number]['id'];
 
 export type ReportTableRowType =
   | 'class'

@@ -2,7 +2,7 @@ import { act, within } from '@testing-library/react';
 import { renderWithProviders } from '@/utils/testUtils';
 import { Route } from 'react-router';
 import ReportsView from './ReportsView';
-import { reports } from '@/interfaces/reportInterfaces';
+import { reportGroups, reports } from '@/interfaces/reportInterfaces';
 
 vi.mock('react-i18next', async () => (await import('@/mocks/mockI18next')).default());
 
@@ -18,6 +18,20 @@ describe('ReportsView', () => {
 
     for (const r of reports) {
       expect(await findByTestId(`report-row-${r}`)).toBeInTheDocument();
+    }
+  });
+
+  it('renders each report under its group subtitle', async () => {
+    const { findByTestId } = await render();
+
+    for (const group of reportGroups) {
+      const section = await findByTestId(`reports-group-${group.id}`);
+      expect(within(section).getByRole('heading', { level: 2 })).toHaveTextContent(
+        `reportGroups.${group.id}`,
+      );
+      for (const r of group.reports) {
+        expect(within(section).getByTestId(`report-row-${r}`)).toBeInTheDocument();
+      }
     }
   });
 

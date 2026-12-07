@@ -1069,12 +1069,14 @@
     "yearLabel": "Vuosi",
     "coordinationViewReport": {
       "title": "Helsingin kaupunki",
-      "rowTitle": "Koordinointinäkymä",
-      "documentName": "koordinointinäkymä"
+      "rowTitle": "Infrahankkeiden investointiohjelma 10-vuotiskaudelle",
+      "documentName": "infrahankkeiden investointiohjelma 10-vuotiskaudelle",
+      "tooltip": "Näyttää infrahankkeiden ajantasaiset suunnitellut kustannukset ja ajoitukset kymmenen vuoden tarkastelujaksolle. Raporttia käytetään investointien yhteensovittamiseen ja pitkän aikavälin suunnitteluun. Raportti otetaan koordinointinäkymästä."
     },
     "operationalEnvironmentAnalysis": {
-      "rowTitle": "Kategorisointiraportti (Koordinointinäkymä)",
-      "documentName": "kategorisointiraportti - koordinointinäkymä",
+      "rowTitle": "Investoinnit luokittain",
+      "documentName": "investoinnit luokittain",
+      "tooltip": "Näyttää investoinnit kategorioittain käytettävien kustannusten ja ajoitusten mukaisesti. Raportti otetaan koordinointinäkymästä.",
       "title": "Kaupunkiympäristön toimiala - Kategorisointiraportti {{startYear}} - {{endYear}} (Koordinointinäkymä)",
       "subtitleOne": "Maankäyttö ja kaupunkirakenne",
       "subtitleTwo": "LIKE/Toiminnanohjaus",
@@ -1089,13 +1091,15 @@
       "name": "Nimi"
     },
     "operationalEnvironmentAnalysisForcedToFrame": {
-      "rowTitle": "Kategorisointiraportti (Sovitettu budjetti)",
-      "documentName": "kategorisointiraportti - sovitettu budjetti",
+      "rowTitle": "Investoinnit luokittain – sovitettu budjetti",
+      "documentName": "investoinnit luokittain - sovitettu budjetti",
+      "tooltip": "Näyttää investoinnit kategorioittain käytettävien kustannusten ja ajoitusten mukaisesti. Raportti otetaan sovitettu budjetti -näkymästä.",
       "title": "Kaupunkiympäristön toimiala - Kategorisointiraportti {{startYear}} - {{endYear}} (Sovitettu budjetti)"
     },
     "strategy": {
-      "rowTitle": "Toimintasuunnitelma (Koordinointinäkymä)",
-      "documentName": "toimintasuunnitelma - koordinointinäkymä",
+      "rowTitle": "Toimintasuunnitelma",
+      "documentName": "toimintasuunnitelma",
+      "tooltip": "Näyttää toimintasuunnitelman hankkeiden kustannukset ja aikataulut tämänhetkisen arvion mukaisesti. Raportille valitaan tarkasteltava vuosi. Raportti otetaan koordinointinäkymästä.",
       "title": "Helsingin kaupunki",
       "subtitle": "Yleisten alueiden ja tonttien rakentamiskelpoiseksi saattamisen investointiohjelma {{startYear}}",
       "projectNameTitle": "Hanke",
@@ -1107,8 +1111,9 @@
       "projectManagerMissing": "Odottaa nimeämistä"
     },
     "strategyForcedToFrame": {
-      "rowTitle": "Toimintasuunnitelma (Sovitettu budjetti)",
+      "rowTitle": "Toimintasuunnitelma - sovitettu budjetti",
       "documentName": "toimintasuunnitelma - sovitettu budjetti",
+      "tooltip": "Näyttää tulevan vuoden toimintasuunnitelman hankkeiden kustannukset sovitetun budjetin mukaisesti. Raportti otetaan sovitettu budjetti -näkymästä. Raportti muodostaa virallisen päätettävän toimintasuunnitelman. Raportti työstetään toiminnan ja talouden vuosikellon mukaisesti loppuvuodesta.",
       "title": "Helsingin kaupunki",
       "subtitle": "Yleisten alueiden ja tonttien rakentamiskelpoiseksi saattamisen investointiohjelma {{startYear}}",
       "projectNameTitle": "Hanke",
@@ -1119,34 +1124,39 @@
       "projectManagerMissing": "Odottaa nimeämistä"
     },
     "constructionProgram": {
-      "rowTitle": "Rakentamisohjelma (yli 1 milj. euron hankkeet)",
+      "rowTitle": "Rakentamisohjelma",
       "documentName": "rakentamisohjelma",
+      "tooltip": "Näyttää taloussuunnitelmakauden rakentamisohjelmaan sisältyvät hankkeet, joiden kokonaisrahoitusvaraus ylittää miljoona euroa. Raportti otetaan koordinointinäkymästä.",
       "title": "Helsingin kaupunki",
       "subtitle": "Yleisten alueiden ja tonttien rakentamiskelpoiseksi saattamisen rakentamisohjelma vuosiksi {{startYear}}-{{endYear}} (Vähintään 1,0 milj. euron hankkeet)",
       "classSummary": "Hankkeet yhteensä",
       "underMillionSummary": "Muut alle 1 milj. euron investointihankkeet"
     },
     "constructionProgramForcedToFrame": {
-      "rowTitle": "Rakentamisohjelma (Sovitettu budjetti, yli 1 milj hankkeet)",
+      "rowTitle": "Rakentamisohjelma - sovitettu budjetti",
       "documentName": "rakentamisohjelma - sovitettu budjetti",
+      "tooltip": "Näyttää taloussuunnitelmakauden rakentamisohjelmaan sisältyvät hankkeet, joiden kokonaisrahoitusvaraus ylittää miljoona euroa. Raportti otetaan sovitettu budjetti -näkymästä ja se työstetään toiminnan ja talouden vuosikellon mukaisesti loppukesästä. Raportti muodostaa virallisen päätettävän talousarvion liitteen.",
       "title": "Helsingin kaupunki",
       "subtitle": "Yleisten alueiden ja tonttien rakentamiskelpoiseksi saattamisen rakentamisohjelma vuosiksi {{startYear}}-{{endYear}} (Vähintään 1,0 milj. euron hankkeet)",
       "classSummary": "Hankkeet yhteensä",
       "underMillionSummary": "Muut alle 1 milj. euron investointihankkeet"
     },
     "budgetBookSummary": {
-      "rowTitle": "Talousarviokirjan kooste",
-      "documentName": "talousarviokirjan kooste",
+      "rowTitle": "Investointiohjelma",
+      "documentName": "investointiohjelma",
+      "tooltip": "Kokoaa talousarviota varten tarvittavat infrainvestointitiedot yhteen raporttiin. Näyttää vuosittaiset määrärahat talousarviokohdittain seuraavalle tarkastelukaudelle. Raportti otetaan sovitettu budjetti -näkymästä. Raportti muodostaa virallisen päätettävän talousarvion liitteen.",
       "title": "Helsingin kaupunki",
       "subtitle": "Yleisten alueiden ja tonttien rakentamiskelpoiseksi saattamisen investointiohjelma vuosiksi {{startYear}}-{{endYear}}"
     },
     "financialStatement": {
-      "rowTitle": "Tilinpäätös (yli 1 milj. euron hankkeet)",
-      "documentName": "tilinpäätös"
+      "rowTitle": "Tilinpäätös",
+      "documentName": "tilinpäätös",
+      "tooltip": "Raportti näyttää tilinpäätöksessä raportoitavat yli miljoonan euron hankkeet ja niiden toteutuneet kustannukset."
     },
     "forecastReport": {
-      "rowTitle": "Ennusteraportti",
-      "documentName": "ennusteraportti",
+      "rowTitle": "Toimintasuunnitelman ennuste",
+      "documentName": "toimintasuunnitelman ennuste",
+      "tooltip": "Näyttää toimintasuunnitelman hankkeiden ajantasaiset kustannusennusteet ja niiden ajoittumisen.",
       "title": "Helsingin kaupunki",
       "subtitleTwo": "Ennusteraportti {{currentDate}}",
       "projectNameTitle": "Hanke",
@@ -1156,8 +1166,9 @@
       "differenceValue": "Poikkeama"
     },
     "constructionProgramForecast": {
-      "rowTitle": "Rakentamisohjelman ennusteraportti",
+      "rowTitle": "Rakentamisohjelman ennuste",
       "documentName": "rakentamisohjelman ennuste",
+      "tooltip": "Näyttää rakentamisohjelmaan sisältyvien hankkeiden ennustetut kustannukset ja niiden ajoittumisen tuleville vuosille.",
       "subTitle": "Yleisten alueiden ja tonttien rakentamiskelpoiseksi saattamisen investointiohjelma vuodelle {{year}}",
       "projectTitle": "Kohde",
       "locationTitle": "Sijainti",
@@ -1170,7 +1181,8 @@
       "differenceTitle": "Poikkeama TA",
       "differencePercentTitle": "Poikkeama TA{{year}}\n-%",
       "differenceReasonTitle": "Keskeisimmät poikkeamat verrattuna talousarvioon ja niiden syyt"
-    }
+    },
+    "tooltipButtonAriaLabel": "Raportin kuvaus"
   },
   "downloadPdf": "Lataa {{name}} (.pdf)",
   "downloadCsv": "Lataa {{name}} (.csv)",
@@ -1289,6 +1301,12 @@
   "archived": "Arkistoitu",
   "inUse": "Käytössä",
   "reports": "Raportit",
+  "reportGroups": {
+    "forecastReports": "Ennusteet",
+    "strategyReports": "Toimintasuunnitelma",
+    "budget": "Talousarvio",
+    "otherReports": "Muut"
+  },
   "deleteProject": "Poista Hanke",
   "target": "Kohde",
   "content": "Sisältö",
