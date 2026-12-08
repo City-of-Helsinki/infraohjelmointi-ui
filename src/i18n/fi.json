@@ -893,7 +893,9 @@
     "old": "Vanhin ensin",
     "project": "Hankkeet ensin",
     "group": "Ryhmät ensin",
-    "phase": "Vaiheen mukaan"
+    "phase": "Vaiheen mukaan",
+    "alphabetical": "Aakkosjärjestys (A–Ö)",
+    "alphabeticalDesc": "Aakkosjärjestys (Ö–A)"
   },
   "searchTag": {
     "groups": "Ryhmä",

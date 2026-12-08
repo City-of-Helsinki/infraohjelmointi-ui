@@ -23,6 +23,8 @@ const SearchOrderDropdown = () => {
       { value: 'project', label: t('searchOrder.project') },
       { value: 'group', label: t('searchOrder.group') },
       { value: 'phase', label: t('searchOrder.phase') },
+      { value: 'alphabetical', label: t('searchOrder.alphabetical') },
+      { value: 'alphabetical_desc', label: t('searchOrder.alphabeticalDesc') },
     ],
     [t],
   );
