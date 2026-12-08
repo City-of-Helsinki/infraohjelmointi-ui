@@ -7,7 +7,8 @@ import { setupStore } from '@/store';
 import { mockGetResponseProvider } from '@/utils/mockGetResponseProvider';
 import PlanningView from '@/views/PlanningView';
 import { mockProjectPhases } from '@/mocks/mockLists';
-import { mockUser } from '@/mocks/mockUsers';
+import { mockUser, createMockUserWithAdGroups } from '@/mocks/mockUsers';
+import { UserRole } from '@/interfaces/userInterfaces';
 
 vi.mock('react-i18next', async () => (await import('@/mocks/mockI18next')).default());
 
@@ -85,5 +86,18 @@ describe('SideBar', () => {
     const { getByRole, user, getByTestId } = await render();
     await user.click(getByRole('button', { name: matchExact(navItems[3]) }));
     expect(getByTestId('my-workload-view')).toBeInTheDocument();
+  });
+
+  it('enables reports but not coordination for a viewer', async () => {
+    const { getByRole } = await act(async () =>
+      renderWithProviders(<Route path="*" element={<SideBar />} />, {
+        preloadedState: {
+          auth: { user: createMockUserWithAdGroups([UserRole.VIEWER]), error: {} },
+        },
+      }),
+    );
+
+    expect(getByRole('button', { name: matchExact('reports') })).toBeEnabled();
+    expect(getByRole('button', { name: matchExact('coordination') })).toBeDisabled();
   });
 });
