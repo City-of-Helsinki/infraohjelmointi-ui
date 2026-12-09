@@ -1,7 +1,5 @@
-import { useAppDispatch, useAppSelector } from '@/hooks/common';
+import { IHashTagPostError, usePostHashTagMutation } from '@/api/hashTagsApi';
 import { IError } from '@/interfaces/common';
-import { postHashTagThunk, selectHashTags } from '@/reducers/hashTagsSlice';
-import { notifyError, notifySuccess } from '@/reducers/notificationSlice';
 import { getErrorText } from '@/utils/validation';
 import { Button, ButtonVariant, Dialog, TextInput } from 'hds-react';
 import { ChangeEvent, FC, memo, useCallback, useState } from 'react';
@@ -17,46 +15,37 @@ interface IAddhashtagDialogProps {
 
 const AddHashtagDialog: FC<IAddhashtagDialogProps> = ({ isOpen, onToggleAddHashtagDialog }) => {
   const { t } = useTranslation();
-  const dispatch = useAppDispatch();
   const { Header, Content, ActionButtons } = Dialog;
   const [hashtagName, setHashtagName] = useState('');
+  const [postHashTag, { error, reset }] = usePostHashTagMutation();
 
-  const error = useAppSelector(selectHashTags).error as IError;
+  const fieldError = (error as IHashTagPostError | undefined)?.data as IError;
 
   const onSetHashtagName = useCallback(
-    (e: ChangeEvent<HTMLInputElement>) => setHashtagName(e.target.value),
-    [],
+    (e: ChangeEvent<HTMLInputElement>) => {
+      reset();
+      setHashtagName(e.target.value);
+    },
+    [reset],
   );
+
+  const onClose = useCallback(() => {
+    reset();
+    onToggleAddHashtagDialog();
+  }, [reset, onToggleAddHashtagDialog]);
 
   const onAddHashtag = useCallback(async () => {
     if (!hashtagName) {
       return;
     }
     try {
-      const res = await dispatch(postHashTagThunk({ value: hashtagName }));
-      if (!res.type.includes('rejected')) {
-        setHashtagName('');
-        onToggleAddHashtagDialog();
-        dispatch(
-          notifySuccess({
-            message: 'hashtagPostSuccess',
-            title: 'hashtagPostSuccess',
-            type: 'toast',
-            duration: 1500,
-          }),
-        );
-      }
+      await postHashTag({ value: hashtagName }).unwrap();
+      setHashtagName('');
+      onClose();
     } catch {
-      dispatch(
-        notifyError({
-          message: 'hashtagPostError',
-          title: 'postError',
-          type: 'toast',
-          duration: 1500,
-        }),
-      );
+      // Field errors and toasts are handled by the mutation
     }
-  }, [hashtagName, dispatch, onToggleAddHashtagDialog]);
+  }, [hashtagName, postHashTag, onClose]);
 
   return (
     <>
@@ -65,7 +54,7 @@ const AddHashtagDialog: FC<IAddhashtagDialogProps> = ({ isOpen, onToggleAddHasht
         aria-labelledby={titleId}
         aria-describedby={descriptionId}
         isOpen={isOpen}
-        close={onToggleAddHashtagDialog}
+        close={onClose}
         closeButtonLabelText="Close add hashtag dialog"
       >
         <Header id={titleId} title={t('addHashTag')} />
@@ -76,15 +65,15 @@ const AddHashtagDialog: FC<IAddhashtagDialogProps> = ({ isOpen, onToggleAddHasht
             value={hashtagName}
             onChange={onSetHashtagName}
             data-testid="hashtag-name-input"
-            errorText={getErrorText('value', error, t)}
-            invalid={getErrorText('value', error, t) !== ''}
+            errorText={getErrorText('value', fieldError, t)}
+            invalid={getErrorText('value', fieldError, t) !== ''}
           />
         </Content>
         <ActionButtons>
           <Button onClick={onAddHashtag} data-testid="submit-hashtag-button">
             {t('save')}
           </Button>
-          <Button onClick={onToggleAddHashtagDialog} variant={ButtonVariant.Secondary}>
+          <Button onClick={onClose} variant={ButtonVariant.Secondary}>
             {t('cancel')}
           </Button>
         </ActionButtons>

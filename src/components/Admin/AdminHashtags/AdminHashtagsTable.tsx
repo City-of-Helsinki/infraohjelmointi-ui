@@ -8,44 +8,18 @@ import {
   IconCrossCircleFill,
   Table,
 } from 'hds-react';
-import { FC, memo } from 'react';
+import { FC, memo, useCallback } from 'react';
 import { IHashTag } from '@/interfaces/hashTagsInterfaces';
 import './styles.css';
 import { useTranslation } from 'react-i18next';
-import { useAppDispatch } from '@/hooks/common';
-import { patchHashTagThunk } from '@/reducers/hashTagsSlice';
-import { notifyError, notifySuccess } from '@/reducers/notificationSlice';
+import { usePatchHashTagMutation } from '@/api/hashTagsApi';
 import { TFunction } from 'i18next';
 
 interface IAdminHashtagsTableProps {
   hashtags: Array<IHashTag>;
 }
 
-const archiveHashtag =
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  async (archived: boolean, id: string, dispatch: any) => {
-    const request = { data: { archived: !archived }, id };
-    try {
-      await dispatch(patchHashTagThunk(request));
-      dispatch(
-        notifySuccess({
-          message: 'hashtagPatchSuccess',
-          title: 'hashtagPatchSuccess',
-          type: 'toast',
-          duration: 1500,
-        }),
-      );
-    } catch {
-      dispatch(
-        notifyError({
-          message: 'hashtagPatchError',
-          title: 'patchError',
-          type: 'toast',
-          duration: 1500,
-        }),
-      );
-    }
-  };
+type ArchiveHashtag = (archived: boolean, id: string) => void;
 
 const getArchivedIcon = (archived: boolean, translate: TFunction<'translation', undefined>) => {
   return (
@@ -69,7 +43,7 @@ const getArchiveButton = (
   archived: boolean,
   id: string,
   translate: TFunction<'translation', undefined>,
-  dispatch: unknown,
+  archiveHashtag: ArchiveHashtag,
 ) => {
   return (
     <div className="archived-button-container">
@@ -79,7 +53,7 @@ const getArchiveButton = (
         className="archived-button"
         data-testid={`archive-hashtag-${id}`}
         iconStart={archived ? <IconCheckCircle /> : <IconCrossCircle />}
-        onClick={() => archiveHashtag(archived, id, dispatch)}
+        onClick={() => archiveHashtag(archived, id)}
       >
         {archived ? translate('restore') : translate('archive')}
       </Button>
@@ -87,7 +61,10 @@ const getArchiveButton = (
   );
 };
 
-const hashtagColumns = (translate: TFunction<'translation', undefined>, dispatch: unknown) => [
+const hashtagColumns = (
+  translate: TFunction<'translation', undefined>,
+  archiveHashtag: ArchiveHashtag,
+) => [
   { key: 'id', headerName: 'id' },
   { key: 'value', headerName: translate('hashtag') },
   {
@@ -115,19 +92,26 @@ const hashtagColumns = (translate: TFunction<'translation', undefined>, dispatch
     key: 'archive',
     headerName: '',
     transform: ({ archived, id }: { archived: boolean; id: string }) => {
-      return getArchiveButton(archived, id, translate, dispatch);
+      return getArchiveButton(archived, id, translate, archiveHashtag);
     },
   },
 ];
 
 const AdminHashtagsTable: FC<IAdminHashtagsTableProps> = ({ hashtags }) => {
   const { t } = useTranslation();
-  const dispatch = useAppDispatch();
+  const [patchHashTag] = usePatchHashTagMutation();
+
+  const archiveHashtag = useCallback<ArchiveHashtag>(
+    (archived, id) => {
+      patchHashTag({ data: { archived: !archived }, id });
+    },
+    [patchHashTag],
+  );
 
   return (
     <div className="admin-hashtags-table-container">
       <Table
-        cols={hashtagColumns(t, dispatch)}
+        cols={hashtagColumns(t, archiveHashtag)}
         rows={hashtags}
         indexKey="id"
         renderIndexCol={false}

@@ -76,11 +76,6 @@ const searchActiveState: RootState = {
       subClasses: mockSubClasses.data,
     },
   },
-  hashTags: {
-    ...store.getState().hashTags,
-    hashTags: mockHashTags.data.hashTags,
-    popularHashTags: mockHashTags.data.popularHashTags,
-  },
   lists: {
     ...store.getState().lists,
     phases: mockProjectPhases.data,

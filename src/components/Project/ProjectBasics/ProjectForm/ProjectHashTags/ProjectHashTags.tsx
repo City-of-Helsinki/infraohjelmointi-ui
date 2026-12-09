@@ -1,4 +1,3 @@
-import { useAppSelector } from '@/hooks/common';
 import { HookFormControlType, IProjectForm } from '@/interfaces/formInterfaces';
 import { Button, Dialog } from 'hds-react';
 import {
@@ -21,13 +20,17 @@ import HashTagsContainer from './HashTagsContainer';
 import HashTagSearch from './HashTagSearch';
 import { IListItem } from '@/interfaces/common';
 import { arrayHasValue } from '@/utils/common';
-import { selectHashTags } from '@/reducers/hashTagsSlice';
+import { useGetHashTagsQuery } from '@/api/hashTagsApi';
+import { IHashTagsResponse } from '@/interfaces/hashTagsInterfaces';
 import { IProject } from '@/interfaces/projectInterfaces';
 import './styles.css';
 import { usePatchProjectMutation } from '@/api/projectApi';
 import has from 'lodash/has';
 import isEqual from 'lodash/isEqual';
 import uniqWith from 'lodash/uniqWith';
+
+// Stable fallback so effects depending on the hashtags don't loop while loading
+const EMPTY_HASHTAGS: IHashTagsResponse = { hashTags: [], popularHashTags: [] };
 
 export interface IHashTagsObject {
   [key: string]: { value: string; id: string };
@@ -83,7 +86,7 @@ const ProjectHashTagsDialog: FC<IProjectHashTagsDialogProps> = forwardRef(
     ref: Ref<HTMLDivElement>,
   ) => {
     const { Header, Content, ActionButtons } = Dialog;
-    const allHashTags = useAppSelector(selectHashTags);
+    const allHashTags = useGetHashTagsQuery().data ?? EMPTY_HASHTAGS;
     const { t } = useTranslation();
     const [patchProject] = usePatchProjectMutation();
 
@@ -308,7 +311,7 @@ const ProjectHashTags: FC<IProjectHashTagsProps> = ({
   watch,
 }) => {
   const { t } = useTranslation();
-  const allHashTags = useAppSelector(selectHashTags);
+  const allHashTags = useGetHashTagsQuery().data ?? EMPTY_HASHTAGS;
   const formHashTags = watch('hashTags');
   const [state, setState] = useState<IProjectHashTagsState>(() => ({
     openDialog: false,

@@ -81,6 +81,13 @@ const render = async (
     ? { ...project, projectClass: project.projectClass ?? 'test-sub-class-1' }
     : project;
 
+  const defaultGet = mockedAxios.get.getMockImplementation();
+  mockedAxios.get.mockImplementation((url: string, config?: unknown) =>
+    url.endsWith('/project-hashtags/')
+      ? (Promise.resolve({ data: hashTags }) as ReturnType<typeof mockedAxios.get>)
+      : (defaultGet?.(url, config as never) as ReturnType<typeof mockedAxios.get>),
+  );
+
   return await act(async () =>
     renderWithProviders(
       <Route>
@@ -129,11 +136,6 @@ const render = async (
             programmersRaw: [],
             projectClasses: mockProjectClasses.data,
             priorities: [],
-            error: {},
-          },
-          hashTags: {
-            hashTags: hashTags.hashTags,
-            popularHashTags: hashTags.popularHashTags,
             error: {},
           },
           sapCosts: {
