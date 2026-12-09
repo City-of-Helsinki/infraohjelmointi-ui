@@ -43,7 +43,7 @@ const SideBar = () => {
       route: 'reports',
       label: t('reports'),
       component: <IconGraphColumns style={iconStyles} />,
-      disabled: MAINTENANCE_MODE || isUserOnlyViewer(user) || user?.ad_groups.length === 0,
+      disabled: MAINTENANCE_MODE || user?.ad_groups.length === 0,
     },
     {
       route: 'my-workload',

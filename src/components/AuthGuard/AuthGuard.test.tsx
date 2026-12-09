@@ -78,6 +78,46 @@ describe('AuthGuard', () => {
     },
   );
 
+  it.each([
+    { route: '/reports', page: 'reports-page', path: /\/reports$/ },
+    { route: '/coordination', page: 'planning-page', path: /\/planning$/ },
+  ])('viewer on $route ends up on $page', async ({ route, page, path }) => {
+    const user = createMockUserWithAdGroups([UserRole.VIEWER]);
+
+    await act(async () =>
+      renderWithProviders(
+        <>
+          <Route
+            path="/reports"
+            element={
+              <>
+                <AuthGuard />
+                <div data-testid="reports-page" />
+              </>
+            }
+          />
+          <Route
+            path="/coordination"
+            element={
+              <>
+                <AuthGuard />
+                <div data-testid="coordination-page" />
+              </>
+            }
+          />
+          <Route path="*" element={<div data-testid="planning-page" />} />
+        </>,
+        { preloadedState: { auth: { user, error: null } } },
+        { route },
+      ),
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId(page)).toBeInTheDocument();
+      expect(window.location.pathname).toMatch(path);
+    });
+  });
+
   it('catches a failed users fetch', async () => {
     axiosMock.mockRejectedValue({
       response: {

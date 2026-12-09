@@ -80,6 +80,12 @@ export const reportGroups = [
 
 export const reports = reportGroups.flatMap((g) => g.reports);
 
+export const viewerReports: readonly ReportType[] = [
+  'strategy',
+  'constructionProgram',
+  'coordinationViewReport',
+];
+
 export interface IConstructionProgramCsvRow {
   [key: string]: string | undefined;
 }

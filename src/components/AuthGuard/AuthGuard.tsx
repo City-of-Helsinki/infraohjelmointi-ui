@@ -27,6 +27,7 @@ const PAGES = {
   PROJECT_PROGRAMME: 'project-programme',
   CONSTRUCTION_HANDOVER: 'construction-handover',
   SEARCH_RESULTS: 'search-results',
+  REPORTS: 'reports',
 };
 
 /**
@@ -163,11 +164,12 @@ const AuthGuard: FC = () => {
         return navigate(-1);
       }
 
-      // Redirect to planning view if a viewer is trying to access anything but the planning view, search results or a project card
+      // Redirect to planning view if a viewer is trying to access anything but the planning view, search results, reports or a project card
       if (
         !pathname.includes(PAGES.PLANNING) &&
         !pathname.includes(PAGES.PROJECT_BASICS) &&
         !pathname.includes(PAGES.SEARCH_RESULTS) &&
+        !pathname.includes(PAGES.REPORTS) &&
         isUserOnlyViewer(user)
       ) {
         return navigate(PAGES.PLANNING);
