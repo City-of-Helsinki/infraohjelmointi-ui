@@ -5,12 +5,9 @@ import PlanningForecastSums from './PlanningForecastSums';
 import { useAppDispatch, useAppSelector } from '@/hooks/common';
 import {
   selectForcedToFrame,
-  selectNotesModalOpen,
   selectPlanningMode,
   selectSelectedYears,
   selectStartYear,
-  setNotesModalData,
-  setNotesModalOpen,
 } from '@/reducers/planningSlice';
 import { removeHoveredClassFromMonth, setHoveredClassToMonth } from '@/utils/common';
 import { usePatchCoordinationClassMutation } from '@/api/classApi';
@@ -19,7 +16,6 @@ import useOnClickOutsideRef from '@/hooks/useOnClickOutsideRef';
 import './styles.css';
 import useNumberInput from '@/hooks/useNumberInput';
 import { usePatchCoordinationLocationMutation } from '@/api/locationApi';
-import { useGetCoordinatorNotesQuery } from '@/api/coordinatorNotesApi';
 import { selectUser } from '@/reducers/authSlice';
 import { isUserCoordinator } from '@/utils/userRoleHelpers';
 import { formattedNumberToNumber } from '@/utils/calculations';
@@ -36,8 +32,8 @@ import {
 import { updateDistrict } from '@/reducers/locationSlice';
 import { ILocation } from '@/interfaces/locationInterfaces';
 
-import { CoordinatorNotesModal } from '@/components/CoordinatorNotesModal';
-import { IconAlertCircle, IconSpeechbubble, IconSpeechbubbleText } from 'hds-react';
+import { CoordinatorNotes } from '@/components/CoordinatorNotesModal';
+import { IconAlertCircle } from 'hds-react';
 import { useLocation } from 'react-router';
 import TooltipWrapper from './HoverTooltip/TooltipWrapper';
 
@@ -75,29 +71,6 @@ const PlanningCell: FC<IPlanningCellProps> = ({ type, id, cell, name }) => {
   const UPDATE_CELL_DATA = 'update-cell-data';
 
   const editFrameBudgetInputRef = useRef<HTMLInputElement>(null);
-
-  const notesModalOpen = useAppSelector(selectNotesModalOpen);
-
-  // Select only a boolean so cells re-render only when their own note status changes
-  const { hasNotes } = useGetCoordinatorNotesQuery(undefined, {
-    skip: !pathname.includes('coordination'),
-    selectFromResult: ({ data }) => ({
-      hasNotes: !!data?.some((note) => note.year === year && note.coordinatorClass === id),
-    }),
-  });
-
-  const toggleCoordinatorNotesModal = useCallback(() => {
-    const isCurrentModalOpen =
-      notesModalOpen.isOpen && notesModalOpen.id === id && notesModalOpen.selectedYear === year;
-
-    if (isCurrentModalOpen) {
-      dispatch(setNotesModalOpen({ isOpen: false, id: '', selectedYear: null }));
-      return;
-    }
-
-    dispatch(setNotesModalOpen({ isOpen: true, id, selectedYear: year }));
-    dispatch(setNotesModalData({ name, id }));
-  }, [dispatch, id, name, notesModalOpen, year]);
 
   const onEditFrameBudget = useCallback(() => {
     setEditFrameBudget((current) => !current);
@@ -303,14 +276,7 @@ const PlanningCell: FC<IPlanningCellProps> = ({ type, id, cell, name }) => {
                   onFocus={() => setHoveredClassToMonth(hoverKey)}
                   onMouseLeave={() => removeHoveredClassFromMonth(hoverKey)}
                 >
-                  <button id="coordinator-note" onClick={toggleCoordinatorNotesModal}>
-                    {hasNotes ? (
-                      <IconSpeechbubbleText color="white" />
-                    ) : (
-                      <IconSpeechbubble color="white" />
-                    )}
-                  </button>
-                  <CoordinatorNotesModal id={id} type={type} selectedYear={year} />
+                  <CoordinatorNotes id={id} name={name} type={type} year={year} />
                 </td>
               );
             }

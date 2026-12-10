@@ -1,7 +1,5 @@
 import { IClass } from '@/interfaces/classInterfaces';
 import {
-  IPlanningNotesDialogData,
-  IPlanningNotesModalData,
   IPlanningRow,
   IPlanningRowSelections,
   PlanningMode,
@@ -11,11 +9,6 @@ import { IProject } from '@/interfaces/projectInterfaces';
 import { RootState } from '@/store';
 import { createSlice, PayloadAction } from '@reduxjs/toolkit';
 
-interface ICoordinatorNotesModalOpen {
-  isOpen: boolean;
-  id: string;
-  selectedYear: number | null;
-}
 interface IPlanningState {
   selectedYears: number[];
   startYear: number;
@@ -30,10 +23,6 @@ interface IPlanningState {
   hoverTooltipsEnabled: boolean;
   changeHistoryEnabled: boolean;
   isLoading: boolean;
-  notesDialogOpen: boolean;
-  notesDialogData: IPlanningNotesDialogData;
-  notesModalOpen: ICoordinatorNotesModalOpen;
-  notesModalData: IPlanningNotesModalData;
 }
 
 const initialState: IPlanningState = {
@@ -58,10 +47,6 @@ const initialState: IPlanningState = {
   hoverTooltipsEnabled: true,
   changeHistoryEnabled: false,
   isLoading: false,
-  notesDialogOpen: false,
-  notesDialogData: { name: '', id: '', selectedYear: null },
-  notesModalOpen: { isOpen: false, id: '', selectedYear: null },
-  notesModalData: { name: '', id: '' },
 };
 
 export const planningSlice = createSlice({
@@ -168,18 +153,6 @@ export const planningSlice = createSlice({
     setIsPlanningLoading(state, action: PayloadAction<boolean>) {
       return { ...state, isLoading: action.payload };
     },
-    setNotesDialogOpen(state, action: PayloadAction<boolean>) {
-      return { ...state, notesDialogOpen: action.payload };
-    },
-    setNotesDialogData(state, action: PayloadAction<IPlanningNotesDialogData>) {
-      return { ...state, notesDialogData: action.payload };
-    },
-    setNotesModalOpen(state, action: PayloadAction<ICoordinatorNotesModalOpen>) {
-      return { ...state, notesModalOpen: action.payload };
-    },
-    setNotesModalData(state, action: PayloadAction<IPlanningNotesModalData>) {
-      return { ...state, notesModalData: action.payload };
-    },
   },
 });
 
@@ -194,10 +167,6 @@ export const selectForcedToFrame = (state: RootState) => state.planning.forcedTo
 export const selectHoverTooltipsEnabled = (state: RootState) => state.planning.hoverTooltipsEnabled;
 export const selectChangeHistoryEnabled = (state: RootState) => state.planning.changeHistoryEnabled;
 export const selectIsPlanningLoading = (state: RootState) => state.planning.isLoading;
-export const selectNotesDialogOpen = (state: RootState) => state.planning.notesDialogOpen;
-export const selectNotesDialogData = (state: RootState) => state.planning.notesDialogData;
-export const selectNotesModalOpen = (state: RootState) => state.planning.notesModalOpen;
-export const selectNotesModalData = (state: RootState) => state.planning.notesModalData;
 
 export const {
   toggleSelectedYear,
@@ -219,10 +188,6 @@ export const {
   setHoverTooltipsEnabled,
   setChangeHistoryEnabled,
   setIsPlanningLoading,
-  setNotesDialogOpen,
-  setNotesDialogData,
-  setNotesModalOpen,
-  setNotesModalData,
 } = planningSlice.actions;
 
 export default planningSlice.reducer;

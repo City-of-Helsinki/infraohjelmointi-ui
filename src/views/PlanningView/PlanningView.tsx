@@ -4,7 +4,6 @@ import { PlanningInfoPanel } from '@/components/Planning/PlanningInfoPanel';
 import { PlanningBreadcrumbs } from '@/components/Planning/PlanningBreadcrumbs';
 import { PlanningSummaryTable } from '@/components/Planning/PlanningSummaryTable';
 import { PlanningTable } from '@/components/Planning/PlanningTable';
-import { CoordinatorNotesDialog } from '../../components/CoordinatorNotesDialog/CoordinatorNotesDialog';
 import usePlanningRows from '@/hooks/usePlanningRows';
 import { useAppDispatch, useAppSelector } from '@/hooks/common';
 import { selectIsPlanningLoading, selectSelectedYears } from '@/reducers/planningSlice';
@@ -12,14 +11,12 @@ import usePlanningRoutes from '@/hooks/usePlanningRoutes';
 import useCoordinationRows from '@/hooks/useCoordinationRows';
 import { clearLoading, setLoading } from '@/reducers/loaderSlice';
 import './styles.css';
-import { useLocation } from 'react-router';
 const LOADING_PLANNING_DATA_ID = 'loading-planning-data';
 
 const PlanningView: FC = () => {
   const dispatch = useAppDispatch();
   const selectedYears = useAppSelector(selectSelectedYears);
   const isPlanningLoading = useAppSelector(selectIsPlanningLoading);
-  const { pathname } = useLocation();
   useEffect(() => {
     if (isPlanningLoading) {
       dispatch(setLoading({ text: 'Loading planning data', id: LOADING_PLANNING_DATA_ID }));
@@ -42,7 +39,6 @@ const PlanningView: FC = () => {
           id="planning-view"
         >
           <div className="planning-header-container">
-            {pathname.includes('coordination') && <CoordinatorNotesDialog />}
             <PlanningInfoPanel />
             <PlanningSummaryTable />
           </div>

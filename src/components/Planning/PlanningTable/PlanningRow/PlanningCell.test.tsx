@@ -25,7 +25,7 @@ vi.mock('@/hooks/useOnClickOutsideRef', () => ({ default: vi.fn() }));
 vi.mock('./PlanningForecastSums', () => ({ default: () => null }));
 
 vi.mock('@/components/CoordinatorNotesModal', () => ({
-  CoordinatorNotesModal: () => null,
+  CoordinatorNotes: () => null,
 }));
 
 vi.mock('./HoverTooltip/TooltipWrapper', () => ({
@@ -35,8 +35,6 @@ vi.mock('./HoverTooltip/TooltipWrapper', () => ({
 
 vi.mock('hds-react', () => ({
   IconAlertCircle: () => null,
-  IconSpeechbubble: () => null,
-  IconSpeechbubbleText: () => null,
 }));
 
 describe('PlanningCell', () => {
@@ -93,8 +91,6 @@ describe('PlanningCell', () => {
       },
     };
 
-    // Coordinator notes are fetched on mount in the coordination view
-    mockedAxios.mockResolvedValueOnce({ data: [] });
     mockedAxios.mockResolvedValueOnce({ data: updatedClass });
 
     const planningCellProps: React.ComponentProps<typeof PlanningCell> = {
