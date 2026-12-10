@@ -173,6 +173,24 @@ describe('talpa form', () => {
     });
   });
 
+  describe('pre-construction template project', () => {
+    it('shows the saved code with its description and marks the select as required', async () => {
+      await render({
+        templateProject: '2814E00005',
+        projectNumberRange: {
+          ...mockTalpaProject.projectNumberRange,
+          projectTypePrefix: BudgetItemNumber.PreConstruction,
+        },
+      });
+
+      const select = screen.getByRole('combobox', { name: /projectTalpaForm\.templateProject/i });
+      expect(select).toHaveAccessibleName(
+        expect.stringContaining(preConstructionTemplateProjectOptions[0].label),
+      );
+      expect(select).toHaveAccessibleName(expect.stringMatching(/Pakollinen\.$/));
+    });
+  });
+
   describe('talpa project locked', () => {
     it('should disable fields when talpa project is locked', async () => {
       await render({ isLocked: true });
