@@ -76,7 +76,7 @@ export const constructionHandoverApi = infraohjelmointiApi.injectEndpoints({
         method: 'POST',
         data: handover,
       }),
-      invalidatesTags: ['ConstructionHandovers'],
+      invalidatesTags: ['ConstructionHandovers', 'Projects'],
     }),
     postConstructionHandoverFinancing: build.mutation<
       IConstructionHandoverFinancing,
@@ -112,7 +112,7 @@ export const constructionHandoverApi = infraohjelmointiApi.injectEndpoints({
           console.error('Error patching construction handover: ', error);
         }
       },
-      invalidatesTags: ['ConstructionHandovers'],
+      invalidatesTags: ['ConstructionHandovers', 'Projects'],
     }),
     patchConstructionHandoverFinancing: build.mutation<
       IConstructionHandoverFinancing,
@@ -130,7 +130,7 @@ export const constructionHandoverApi = infraohjelmointiApi.injectEndpoints({
         url: `/construction-handovers/${id}/`,
         method: 'DELETE',
       }),
-      invalidatesTags: ['ConstructionHandovers'],
+      invalidatesTags: ['ConstructionHandovers', 'Projects'],
     }),
     transitionConstructionHandoverStatus: build.mutation<
       IConstructionHandoverTransitionResponse,
@@ -177,7 +177,7 @@ export const constructionHandoverApi = infraohjelmointiApi.injectEndpoints({
           );
         }
       },
-      invalidatesTags: ['ConstructionHandovers', 'ProjectTasks'],
+      invalidatesTags: ['ConstructionHandovers', 'ProjectTasks', 'Projects'],
     }),
     deleteConstructionHandoverFinancing: build.mutation<void, string>({
       query: (id: string) => ({

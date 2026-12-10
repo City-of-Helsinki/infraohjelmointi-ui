@@ -2,10 +2,14 @@ import { IListItem } from './common';
 import { IPerson } from './personsInterfaces';
 import { ISapCost } from './sapCostsInterfaces';
 
+export type ConstructionHandoverSummaryStatus = 'NOT_STARTED' | 'STARTED' | 'READY';
+
 export interface IProject {
   id: string;
   planningPath?: string | null;
   projectReadiness: number;
+  readonly constructionHandoverStatus?: ConstructionHandoverSummaryStatus;
+  readonly constructionHandoverStatusLabel?: string;
   hkrId: string | null;
   sapProject?: string;
   sapNetwork: Array<string>;
