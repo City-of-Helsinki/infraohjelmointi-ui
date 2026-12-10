@@ -155,6 +155,7 @@ export default function ProjectIdentifiersSection() {
           {...getFieldProps('templateProject')}
           options={preConstructionTemplateProjectOptions}
           shouldTranslate={false}
+          required
           rules={{ ...validateRequiredSelect('templateProject', t) }}
           size="full"
         />
