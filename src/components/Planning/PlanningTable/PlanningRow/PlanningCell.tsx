@@ -5,7 +5,6 @@ import PlanningForecastSums from './PlanningForecastSums';
 import { useAppDispatch, useAppSelector } from '@/hooks/common';
 import {
   selectForcedToFrame,
-  selectNotes,
   selectNotesModalOpen,
   selectPlanningMode,
   selectSelectedYears,
@@ -20,6 +19,7 @@ import useOnClickOutsideRef from '@/hooks/useOnClickOutsideRef';
 import './styles.css';
 import useNumberInput from '@/hooks/useNumberInput';
 import { usePatchCoordinationLocationMutation } from '@/api/locationApi';
+import { useGetCoordinatorNotesQuery } from '@/api/coordinatorNotesApi';
 import { selectUser } from '@/reducers/authSlice';
 import { isUserCoordinator } from '@/utils/userRoleHelpers';
 import { formattedNumberToNumber } from '@/utils/calculations';
@@ -76,10 +76,15 @@ const PlanningCell: FC<IPlanningCellProps> = ({ type, id, cell, name }) => {
 
   const editFrameBudgetInputRef = useRef<HTMLInputElement>(null);
 
-  const notes = useAppSelector(selectNotes);
   const notesModalOpen = useAppSelector(selectNotesModalOpen);
 
-  const matchingNotes = notes.filter((note) => note.year === year && note.coordinatorClass === id);
+  // Select only a boolean so cells re-render only when their own note status changes
+  const { hasNotes } = useGetCoordinatorNotesQuery(undefined, {
+    skip: !pathname.includes('coordination'),
+    selectFromResult: ({ data }) => ({
+      hasNotes: !!data?.some((note) => note.year === year && note.coordinatorClass === id),
+    }),
+  });
 
   const toggleCoordinatorNotesModal = useCallback(() => {
     const isCurrentModalOpen =
@@ -284,9 +289,10 @@ const PlanningCell: FC<IPlanningCellProps> = ({ type, id, cell, name }) => {
           {isCurrentOrPastYear && (
             <PlanningForecastSums cell={cell} id={id} type={type} sapCosts={groupSapCurrentYear} />
           )}
-          {moment.months().map((m) => {
+          {moment.months().map((m, monthIndex) => {
             const hoverKey = `${year}-${m}`;
-            if (pathname.includes('coordination') && m === 'tammikuu') {
+            // Coordinator notes are shown in the first month cell
+            if (pathname.includes('coordination') && monthIndex === 0) {
               return (
                 <td
                   key={`coordination-${id}-${m}`}
@@ -298,7 +304,7 @@ const PlanningCell: FC<IPlanningCellProps> = ({ type, id, cell, name }) => {
                   onMouseLeave={() => removeHoveredClassFromMonth(hoverKey)}
                 >
                   <button id="coordinator-note" onClick={toggleCoordinatorNotesModal}>
-                    {matchingNotes.length ? (
+                    {hasNotes ? (
                       <IconSpeechbubbleText color="white" />
                     ) : (
                       <IconSpeechbubble color="white" />
