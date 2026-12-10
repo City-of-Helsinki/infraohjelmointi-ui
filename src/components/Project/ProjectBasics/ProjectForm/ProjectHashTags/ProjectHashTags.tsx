@@ -1,4 +1,3 @@
-import { useAppSelector } from '@/hooks/common';
 import { HookFormControlType, IProjectForm } from '@/interfaces/formInterfaces';
 import { Button, Dialog } from 'hds-react';
 import {
@@ -21,13 +20,17 @@ import HashTagsContainer from './HashTagsContainer';
 import HashTagSearch from './HashTagSearch';
 import { IListItem } from '@/interfaces/common';
 import { arrayHasValue } from '@/utils/common';
-import { selectHashTags } from '@/reducers/hashTagsSlice';
+import { useGetHashTagsQuery } from '@/api/hashTagsApi';
+import { IHashTagsResponse } from '@/interfaces/hashTagsInterfaces';
 import { IProject } from '@/interfaces/projectInterfaces';
 import './styles.css';
 import { usePatchProjectMutation } from '@/api/projectApi';
 import has from 'lodash/has';
 import isEqual from 'lodash/isEqual';
 import uniqWith from 'lodash/uniqWith';
+
+// Stable fallback so effects depending on the hashtags don't loop while loading
+const EMPTY_HASHTAGS: IHashTagsResponse = { hashTags: [], popularHashTags: [] };
 
 export interface IHashTagsObject {
   [key: string]: { value: string; id: string };
@@ -43,6 +46,7 @@ interface IProjectHashTagsDialogProps {
   projectName?: string;
   projectMode: 'edit' | 'new';
   setHashTagsState: Dispatch<SetStateAction<IProjectHashTagsState>>;
+  hashTagsData?: IHashTagsResponse | null;
 }
 
 interface IFormState {
@@ -79,11 +83,12 @@ const ProjectHashTagsDialog: FC<IProjectHashTagsDialogProps> = forwardRef(
       projectName,
       projectMode,
       setHashTagsState,
+      hashTagsData,
     },
     ref: Ref<HTMLDivElement>,
   ) => {
     const { Header, Content, ActionButtons } = Dialog;
-    const allHashTags = useAppSelector(selectHashTags);
+    const allHashTags = hashTagsData ?? EMPTY_HASHTAGS;
     const { t } = useTranslation();
     const [patchProject] = usePatchProjectMutation();
 
@@ -183,6 +188,10 @@ const ProjectHashTagsDialog: FC<IProjectHashTagsDialogProps> = forwardRef(
     // Submit hashTagsForSubmit and close the dialog
     const onSubmit = useCallback(
       async (event: MouseEvent<HTMLButtonElement>) => {
+        // Without the hashtag list the project's hashtags would be saved as empty
+        if (!hashTagsData) {
+          return;
+        }
         try {
           if (projectMode === 'new' && setHashTagsState) {
             setHashTagsState((current) => ({
@@ -203,6 +212,7 @@ const ProjectHashTagsDialog: FC<IProjectHashTagsDialogProps> = forwardRef(
         }
       },
       [
+        hashTagsData,
         hashTagsForSubmit,
         projectId,
         toggleOpenDialog,
@@ -273,7 +283,9 @@ const ProjectHashTagsDialog: FC<IProjectHashTagsDialogProps> = forwardRef(
           <ActionButtons>
             <div className="dialog-footer">
               <div data-testid="save-hash-tags-to-project">
-                <Button onClick={onSubmit}>{t('save')}</Button>
+                <Button onClick={onSubmit} disabled={!hashTagsData}>
+                  {t('save')}
+                </Button>
               </div>
             </div>
           </ActionButtons>
@@ -308,7 +320,8 @@ const ProjectHashTags: FC<IProjectHashTagsProps> = ({
   watch,
 }) => {
   const { t } = useTranslation();
-  const allHashTags = useAppSelector(selectHashTags);
+  const { data: hashTagsData } = useGetHashTagsQuery();
+  const allHashTags = hashTagsData ?? EMPTY_HASHTAGS;
   const formHashTags = watch('hashTags');
   const [state, setState] = useState<IProjectHashTagsState>(() => ({
     openDialog: false,
@@ -354,6 +367,7 @@ const ProjectHashTags: FC<IProjectHashTagsProps> = ({
               projectName={project?.name}
               projectMode={projectMode}
               setHashTagsState={setState}
+              hashTagsData={hashTagsData}
             />
           )}
         />
@@ -363,7 +377,7 @@ const ProjectHashTags: FC<IProjectHashTagsProps> = ({
         dataTestId="open-hash-tag-dialog-button"
         text={t(`projectForm.${name}`)}
         onClick={!readOnly ? toggleOpenDialog : undefined}
-        disabled={readOnly}
+        disabled={readOnly || !hashTagsData}
       />
       {/* Displayed on form (Project hashtags) */}
       <HashTagsContainer tags={projectHashTags} readOnly={readOnly} />

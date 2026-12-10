@@ -10,6 +10,8 @@ import AdminFunctions from '@/components/Admin/AdminFunctions';
 import AdminHashtags from '@/components/Admin/AdminHashtags';
 import { adminFunctions } from '@/interfaces/adminInterfaces';
 import { mockUser } from '@/mocks/mockUsers';
+import { hashTagsApi, sortByHashtagName } from '@/api/hashTagsApi';
+import { routeAxiosConfigCallsToMethodMocks } from '@/utils/routeAxiosConfigCallsToMethodMocks';
 import type { Mocked } from 'vitest';
 
 vi.mock('axios');
@@ -18,13 +20,11 @@ vi.mock('react-i18next', async () => (await import('@/mocks/mockI18next')).defau
 const store = setupStore();
 const mockedAxios = axios as Mocked<typeof axios>;
 
+const selectCachedHashTags = (state: RootState) =>
+  hashTagsApi.endpoints.getHashTags.select()(state).data;
+
 const defaultState: RootState = {
   ...store.getState(),
-  hashTags: {
-    hashTags: mockHashTags.data.hashTags,
-    popularHashTags: mockHashTags.data.popularHashTags,
-    error: null,
-  },
   auth: {
     ...store.getState().auth,
     user: {
@@ -52,9 +52,17 @@ const render = async (
     ),
   );
 
+// The add button stays disabled until the hashtags have loaded
+const openAddHashtagDialog = async ({ findByTestId, user }: CustomRenderResult) => {
+  const addButton = await findByTestId('add-hashtag-button');
+  await waitFor(() => expect(addButton).toBeEnabled());
+  await user.click(addButton);
+};
+
 describe('AdminView', () => {
   beforeEach(() => {
     mockGetResponseProvider();
+    routeAxiosConfigCallsToMethodMocks(mockedAxios);
   });
 
   afterEach(() => {
@@ -92,11 +100,13 @@ describe('AdminView', () => {
 
   describe('AdminHashtags', () => {
     it('renders 10 hashtag rows at a time to the table and can move with the pagination', async () => {
-      const { findByTestId, store, queryByTestId } = await render(null, '/admin/hashtags');
+      const { findByTestId, queryByTestId } = await render(null, '/admin/hashtags');
 
-      const allHashtags = store.getState().hashTags.hashTags;
+      const allHashtags = sortByHashtagName(mockHashTags.data.hashTags);
       const firstPageHashtags = allHashtags.slice(0, 10);
       const secondPageHashtags = allHashtags.slice(10, 20);
+
+      expect(await findByTestId('value-0')).toHaveTextContent(allHashtags[0].value);
 
       // Renders the first 10 hashtags and creates a cell for each key in the hashtags object
       firstPageHashtags.forEach(async (fph, i) => {
@@ -150,7 +160,7 @@ describe('AdminView', () => {
       );
 
       // resets the list after clearing the search field
-      expect(await findByTestId('value-0')).toHaveTextContent('leikkipaikka');
+      expect(await findByTestId('value-0')).toHaveTextContent('aukio/tori');
     });
 
     it('finds hashtags even if the search word casing differs', async () => {
@@ -171,21 +181,14 @@ describe('AdminView', () => {
     });
 
     it('can archive a hashtag by patching', async () => {
-      const patchHashtagResponse = {
-        data: {
-          value: 'leikkipaikka',
-          id: 'hashtag-1',
-          usageCount: 0,
-          archived: true,
-          createdDate: '2023-08-04T15:51:02.348709+03:00',
-        },
-      };
+      const hashtagToPatch = sortByHashtagName(mockHashTags.data.hashTags)[0];
+      const patchHashtagResponse = { data: { ...hashtagToPatch, archived: true } };
 
       mockedAxios.patch.mockResolvedValueOnce(patchHashtagResponse);
 
       const { findByTestId, user, store } = await render(null, '/admin/hashtags');
 
-      const hashtagIdToPatch = mockHashTags.data.hashTags[0].id;
+      const hashtagIdToPatch = hashtagToPatch.id;
 
       expect(await findByTestId(`archive-hashtag-${hashtagIdToPatch}`)).toHaveTextContent(
         'archive',
@@ -198,13 +201,19 @@ describe('AdminView', () => {
         {
           archived: true,
         },
+        expect.anything(),
       );
 
       const response = await mockedAxios.patch.mock.results[0].value;
 
       expect(response).toStrictEqual(patchHashtagResponse);
 
-      expect(store.getState().hashTags.hashTags[0].archived).toBeTruthy();
+      await waitFor(() =>
+        expect(selectCachedHashTags(store.getState())?.hashTags[0].archived).toBeTruthy(),
+      );
+      expect(store.getState().notifications).toEqual([
+        expect.objectContaining({ message: 'hashtagPatchSuccess' }),
+      ]);
 
       await waitFor(async () => {
         expect(await findByTestId(`archive-hashtag-${hashtagIdToPatch}`)).toHaveTextContent(
@@ -227,9 +236,10 @@ describe('AdminView', () => {
 
       mockedAxios.post.mockResolvedValueOnce(newHashtagResponse);
 
-      const { findByTestId, user, findByRole, store } = await render(null, '/admin/hashtags');
+      const renderResult = await render(null, '/admin/hashtags');
+      const { findByTestId, user, findByRole, store } = renderResult;
 
-      await user.click(await findByTestId('add-hashtag-button'));
+      await openAddHashtagDialog(renderResult);
 
       const dialog = within(await findByRole('dialog'));
 
@@ -250,12 +260,98 @@ describe('AdminView', () => {
       });
 
       // Adds it alphabetically to the top of the hashtags list
-      expect(store.getState().hashTags.hashTags[0]).toStrictEqual(newHashtagResponse.data);
+      await waitFor(() =>
+        expect(selectCachedHashTags(store.getState())?.hashTags[0]).toStrictEqual(
+          newHashtagResponse.data,
+        ),
+      );
 
       // Renders the new hashtag at the top of the table
       await waitFor(async () => {
         expect(await findByTestId('value-0')).toHaveTextContent(newHashtagResponse.data.value);
       });
+    });
+
+    it('shows an error toast and keeps the hashtag state when archiving fails', async () => {
+      mockedAxios.patch.mockRejectedValueOnce({ status: 500, message: 'Server error' });
+
+      const { findByTestId, user, store } = await render(null, '/admin/hashtags');
+      const hashtagIdToPatch = mockHashTags.data.hashTags[0].id;
+
+      await user.click(await findByTestId(`archive-hashtag-${hashtagIdToPatch}`));
+
+      await waitFor(() =>
+        expect(store.getState().notifications).toEqual([
+          expect.objectContaining({ message: 'hashtagPatchError' }),
+        ]),
+      );
+      expect(await findByTestId(`archive-hashtag-${hashtagIdToPatch}`)).toHaveTextContent(
+        'archive',
+      );
+    });
+
+    it('shows a field error without a toast and clears it when the dialog is closed', async () => {
+      // Shape produced by the axios interceptor for the API's default DRF validation error
+      mockedAxios.post.mockRejectedValueOnce({
+        status: 400,
+        message: 'Request failed with status code 400',
+        value: ['Hashtag already exists with the same name'],
+      });
+
+      const renderResult = await render(null, '/admin/hashtags');
+      const { findByTestId, user, findByRole, store } = renderResult;
+
+      await openAddHashtagDialog(renderResult);
+      const dialog = within(await findByRole('dialog'));
+
+      await user.type(await dialog.findByTestId('hashtag-name-input'), 'leikkipaikka');
+      await user.click(await dialog.findByTestId('submit-hashtag-button'));
+
+      expect(await dialog.findByText('error.hashtagUnique')).toBeInTheDocument();
+      expect(store.getState().notifications).toEqual([]);
+
+      await user.click(await dialog.findByText('cancel'));
+      await user.click(await findByTestId('add-hashtag-button'));
+
+      const reopenedDialog = within(await findByRole('dialog'));
+      expect(reopenedDialog.queryByText('error.hashtagUnique')).not.toBeInTheDocument();
+    });
+
+    it('shows an error toast when adding a hashtag fails without field errors', async () => {
+      mockedAxios.post.mockRejectedValueOnce({ status: 500, message: 'Server error' });
+
+      const renderResult = await render(null, '/admin/hashtags');
+      const { user, findByRole, store } = renderResult;
+
+      await openAddHashtagDialog(renderResult);
+      const dialog = within(await findByRole('dialog'));
+
+      await user.type(await dialog.findByTestId('hashtag-name-input'), 'aakkonen');
+      await user.click(await dialog.findByTestId('submit-hashtag-button'));
+
+      await waitFor(() =>
+        expect(store.getState().notifications).toEqual([
+          expect.objectContaining({ message: 'hashtagPostError' }),
+        ]),
+      );
+    });
+
+    it('does not allow adding a hashtag when loading the hashtags fails', async () => {
+      const defaultGet = mockedAxios.get.getMockImplementation();
+      mockedAxios.get.mockImplementation((url: string, config?: unknown) =>
+        url.endsWith('/project-hashtags/')
+          ? (Promise.reject(new Error('Hashtags failed')) as ReturnType<typeof mockedAxios.get>)
+          : (defaultGet?.(url, config as never) as ReturnType<typeof mockedAxios.get>),
+      );
+
+      const { findByTestId, store } = await render(null, '/admin/hashtags');
+
+      await waitFor(() =>
+        expect(store.getState().notifications).toEqual([
+          expect.objectContaining({ message: 'hashtagGetError' }),
+        ]),
+      );
+      expect(await findByTestId('add-hashtag-button')).toBeDisabled();
     });
   });
 });

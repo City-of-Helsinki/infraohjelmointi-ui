@@ -47,8 +47,6 @@ import { mockError } from './mocks/mockError';
 import { IError } from './interfaces/common';
 import { classApi } from './api/classApi';
 import { locationApi } from './api/locationApi';
-import { mockHashTags } from './mocks/mockHashTags';
-import { getHashTagsThunk, sortByHashtagName } from './reducers/hashTagsSlice';
 import { Route } from 'react-router';
 import { getListsThunk, sortOptions } from './reducers/listsSlice';
 import { groupApi } from './api/groupApi';
@@ -86,7 +84,6 @@ describe('App', () => {
       class: { planning: planningClasses, coordination: coordinationClasses },
       location: { planning: planningLocations, coordination: coordinationLocations },
       lists,
-      hashTags,
     } = store.getState();
 
     await waitFor(() => {
@@ -105,8 +102,6 @@ describe('App', () => {
       expect(lists.planningPhases).toStrictEqual(mockPlanningPhases.data);
       expect(lists.responsibleZones).toStrictEqual(mockResponsibleZones.data);
       expect(lists.budgetOverrunReasons).toStrictEqual(mockBudgetOverrunReasons.data);
-      expect(hashTags.hashTags).toStrictEqual(sortByHashtagName(mockHashTags.data.hashTags));
-      expect(hashTags.popularHashTags).toStrictEqual(mockHashTags.data.popularHashTags);
       // Planning classes
       expect(planningClasses.allClasses).toStrictEqual(mockProjectClasses.data);
       expect(planningClasses.masterClasses).toStrictEqual(mockMasterClasses.data);
@@ -258,18 +253,6 @@ describe('App', () => {
     );
 
     const storeError = store.getState().location.error as IError;
-    expect(storeError.message).toBe(mockError.message);
-    expect(storeError.status).toBe(mockError.status);
-  });
-
-  it('catches a failed hashtags fetch', async () => {
-    const { store } = await render();
-
-    mockedAxios.get.mockRejectedValueOnce(mockError);
-
-    await store.dispatch(getHashTagsThunk());
-
-    const storeError = store.getState().hashTags.error as IError;
     expect(storeError.message).toBe(mockError.message);
     expect(storeError.status).toBe(mockError.status);
   });

@@ -33,7 +33,6 @@ import {
   setPlanningGroups,
 } from './reducers/groupSlice';
 import { groupApi } from './api/groupApi';
-import { getHashTagsThunk } from './reducers/hashTagsSlice';
 import { clearLoading, setLoading } from './reducers/loaderSlice';
 import { getSapCostsThunk, getSapCurrentYearThunk } from './reducers/sapCostSlice';
 import moment from 'moment';
@@ -197,7 +196,6 @@ const App: FC = () => {
       try {
         setAppDataReady(false);
         await dispatch(getListsThunk());
-        await dispatch(getHashTagsThunk());
         await dispatch(getCoordinatorNotesThunk());
       } catch (e) {
         console.log('Error getting app data: ', e);

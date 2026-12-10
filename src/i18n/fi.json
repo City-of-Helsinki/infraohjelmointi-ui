@@ -870,6 +870,7 @@
       "hashtagPatchError": "Tunnisteen päivitys epäonnistui.",
       "hashtagPostSuccess": "Uusi tunniste tallennettu onnistuneesti!",
       "hashtagPostError": "Tunnisteen luonti epäonnistui.",
+      "hashtagGetError": "Tunnisteiden lataaminen epäonnistui, joten niitä ei voi muokata. Lataa sivu uudelleen.",
       "phaseChangeError": "Haluamasi vaihemuutos vaatii lisää tietoja hankekorttiin. Tee vaihemuutos hankekortilla.",
       "financeChangeError": "Haluamasi muutos budjettiin vaatii lisää tietoja hankekorttiin. Tee muutos hankekortilla.",
       "frameBudgetError": "Raamibudjetti ei voi olla negatiivinen.",

@@ -6,7 +6,6 @@ import loaderReducer from './reducers/loaderSlice';
 import listsReducer from './reducers/listsSlice';
 import classReducer from './reducers/classSlice';
 import locationReducer from './reducers/locationSlice';
-import hashTagReducer from './reducers/hashTagsSlice';
 import searchReducer from './reducers/searchSlice';
 import groupReducer from './reducers/groupSlice';
 import eventsReducer from './reducers/eventsSlice';
@@ -23,7 +22,6 @@ export const storeItems = {
   lists: listsReducer,
   class: classReducer,
   location: locationReducer,
-  hashTags: hashTagReducer,
   search: searchReducer,
   group: groupReducer,
   events: eventsReducer,

@@ -1,12 +1,14 @@
 import { memo, useCallback, useMemo, useState, MouseEvent } from 'react';
+import { LoadingSpinner } from 'hds-react';
 import AdminHashtagsToolbar from './AdminHashtagsToolbar';
 import AdminHashtagsTable from './AdminHashtagsTable';
-import { useAppSelector } from '@/hooks/common';
-import { selectAllHashtags } from '@/reducers/hashTagsSlice';
+import { useGetHashTagsQuery } from '@/api/hashTagsApi';
+import { IHashTag } from '@/interfaces/hashTagsInterfaces';
 import AdminHashtagsPagination from './AdminHashtagsPagination';
 import AddHashtagDialog from './AddHashtagDialog';
 
 const ITEMS_PER_PAGE = 10;
+const EMPTY_HASHTAGS: Array<IHashTag> = [];
 
 interface IAdminHashtagsState {
   searchWord: string;
@@ -17,7 +19,8 @@ interface IAdminHashtagsState {
 }
 
 const AdminHashtags = () => {
-  const allHashtags = useAppSelector(selectAllHashtags);
+  const { data, isLoading } = useGetHashTagsQuery();
+  const allHashtags = data?.hashTags ?? EMPTY_HASHTAGS;
 
   const [state, setState] = useState<IAdminHashtagsState>({
     searchWord: '',
@@ -85,8 +88,14 @@ const AdminHashtags = () => {
       <AdminHashtagsToolbar
         onSetSearchWord={onSetSearchWord}
         onToggleAddHashtagDialog={onToggleAddHashtagDialog}
+        // A new hashtag can only be merged into a loaded list
+        isAddDisabled={!data}
       />
-      <AdminHashtagsTable hashtags={hashtags} />
+      {isLoading ? (
+        <LoadingSpinner small data-testid="admin-hashtags-loading" />
+      ) : (
+        <AdminHashtagsTable hashtags={hashtags} />
+      )}
       <AdminHashtagsPagination pageCount={pageCount} onPageChange={onPageChange} page={page} />
       <AddHashtagDialog
         isOpen={isAddHashtagDialogOpen}
