@@ -2,23 +2,21 @@ import { useState, useCallback } from 'react';
 import { useAppDispatch, useAppSelector } from '@/hooks/common';
 import { t } from 'i18next';
 import {
-  getCoordinatorNotesThunk,
-  postCoordinatorNoteToProjectThunk,
   selectNotesDialogData,
   selectNotesDialogOpen,
   setNotesDialogOpen,
 } from '@/reducers/planningSlice';
-import { notifyError, notifySuccess } from '@/reducers/notificationSlice';
 import { Button, ButtonVariant, IconCross, Dialog } from 'hds-react';
 import './styles.css';
-import { ICoordinatorNote } from '@/interfaces/noteInterfaces';
 import { selectUser } from '@/reducers/authSlice';
+import { usePostCoordinatorNoteMutation } from '@/api/coordinatorNotesApi';
 
 export const CoordinatorNotesDialog = () => {
   const dispatch = useAppDispatch();
   const user = useAppSelector(selectUser);
   const dialogOpen = useAppSelector(selectNotesDialogOpen);
   const dialogData = useAppSelector(selectNotesDialogData);
+  const [postCoordinatorNote] = usePostCoordinatorNoteMutation();
   const [textAreaContent, setTextAreaContent] = useState('');
   const noteId = 'add-coordinator-note-title';
   const descriptionId = 'add-coordinator-note-content';
@@ -28,51 +26,23 @@ export const CoordinatorNotesDialog = () => {
   }, [dispatch]);
 
   const handleSubmit = async () => {
-    const data = {
-      coordinatorNote: textAreaContent,
-      coordinatorClassName: dialogData.name,
-      coordinatorClass: dialogData.id,
-      updatedByFirstName: user?.first_name ?? 'null',
-      updatedByLastName: user?.last_name ?? 'null',
-      updatedBy: user?.uuid ?? 'null',
-      year: dialogData.selectedYear,
-    };
-
-    const setSuccessNotification = (name: string) => {
-      dispatch(
-        notifySuccess({
-          message: 'noteAddedToClass',
-          title: 'noteAddSuccess',
-          type: 'toast',
-          duration: 3000,
-          parameter: name,
-        }),
-      );
-    };
-
-    const setErrorNotification = () => {
-      dispatch(
-        notifyError({
-          title: 'noteAddError',
-          type: 'toast',
-          duration: 3000,
-        }),
-      );
-    };
-    if (textAreaContent.length > 0) {
-      const res = await dispatch(postCoordinatorNoteToProjectThunk(data as ICoordinatorNote));
-      try {
-        if (!res.type.includes('rejected')) {
-          setSuccessNotification(dialogData.name);
-          setTextAreaContent('');
-          handleClose();
-          dispatch(getCoordinatorNotesThunk());
-        } else {
-          setErrorNotification();
-        }
-      } catch {
-        setErrorNotification();
-      }
+    if (textAreaContent.length === 0) {
+      return;
+    }
+    try {
+      await postCoordinatorNote({
+        coordinatorNote: textAreaContent,
+        coordinatorClassName: dialogData.name,
+        coordinatorClass: dialogData.id,
+        updatedByFirstName: user?.first_name ?? 'null',
+        updatedByLastName: user?.last_name ?? 'null',
+        updatedBy: user?.uuid ?? 'null',
+        year: dialogData.selectedYear,
+      }).unwrap();
+      setTextAreaContent('');
+      handleClose();
+    } catch {
+      // The error toast is shown by the mutation
     }
   };
 

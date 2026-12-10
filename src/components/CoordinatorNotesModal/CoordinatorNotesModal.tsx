@@ -2,13 +2,13 @@ import { useCallback, Fragment } from 'react';
 import { useAppDispatch, useAppSelector } from '@/hooks/common';
 import { t } from 'i18next';
 import {
-  selectNotes,
   selectNotesModalData,
   selectNotesModalOpen,
   setNotesDialogData,
   setNotesDialogOpen,
   setNotesModalOpen,
 } from '@/reducers/planningSlice';
+import { useGetCoordinatorNotesQuery } from '@/api/coordinatorNotesApi';
 import { IconCross } from 'hds-react';
 import './styles.css';
 import { dateStringToMoment } from '@/utils/dates';
@@ -54,9 +54,14 @@ const CoordinatorNotesModal = (props: ICoordinatorNotesProps) => {
     dispatch(setNotesModalOpen({ isOpen: false, id: '', selectedYear: null }));
   }, [dispatch]);
 
-  const notes = useAppSelector(selectNotes);
   const modalOpen = useAppSelector(selectNotesModalOpen);
   const modalData = useAppSelector(selectNotesModalData);
+
+  const isOpen =
+    modalOpen.isOpen && modalOpen.id === props.id && modalOpen.selectedYear === props.selectedYear;
+
+  // Every coordination cell renders a modal, so only the open one subscribes to the notes
+  const { data: notes = [] } = useGetCoordinatorNotesQuery(undefined, { skip: !isOpen });
 
   const split = (str: string, index: number) => [str.slice(0, index), str.slice(index)][1];
 
@@ -80,43 +85,41 @@ const CoordinatorNotesModal = (props: ICoordinatorNotesProps) => {
 
   return (
     <>
-      {modalOpen.isOpen &&
-        modalOpen.id === props.id &&
-        modalOpen.selectedYear === props.selectedYear && (
-          <section className="dialog-container" data-testid="coordinator-notes-modal">
-            <section className="dialog-top-part">
-              <div id="left">
-                <h1>{formatClassName()}</h1>
-                <h2>{t('memo')}</h2>
-              </div>
-              <div id="right">
-                <IconCross className="close-icon" onClick={() => handleClose()} />
-              </div>
-            </section>
-            <hr />
-            <section className="dialog-middle-part">
-              <Notes notes={notes} selectedYear={props.selectedYear} id={props.id} />
-            </section>
-            <hr />
-            <section className="dialog-bottom-part">
-              <button
-                className="dialog-add-note"
-                onClick={() => {
-                  dispatch(setNotesDialogOpen(true));
-                  dispatch(
-                    setNotesDialogData({
-                      name: modalData.name,
-                      id: props.id,
-                      selectedYear: props.selectedYear,
-                    }),
-                  );
-                }}
-              >
-                {t('addNewNote')}
-              </button>
-            </section>
+      {isOpen && (
+        <section className="dialog-container" data-testid="coordinator-notes-modal">
+          <section className="dialog-top-part">
+            <div id="left">
+              <h1>{formatClassName()}</h1>
+              <h2>{t('memo')}</h2>
+            </div>
+            <div id="right">
+              <IconCross className="close-icon" onClick={() => handleClose()} />
+            </div>
           </section>
-        )}
+          <hr />
+          <section className="dialog-middle-part">
+            <Notes notes={notes} selectedYear={props.selectedYear} id={props.id} />
+          </section>
+          <hr />
+          <section className="dialog-bottom-part">
+            <button
+              className="dialog-add-note"
+              onClick={() => {
+                dispatch(setNotesDialogOpen(true));
+                dispatch(
+                  setNotesDialogData({
+                    name: modalData.name,
+                    id: props.id,
+                    selectedYear: props.selectedYear,
+                  }),
+                );
+              }}
+            >
+              {t('addNewNote')}
+            </button>
+          </section>
+        </section>
+      )}
     </>
   );
 };

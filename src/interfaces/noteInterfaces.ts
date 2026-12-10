@@ -51,3 +51,7 @@ export interface ICoordinatorNote {
   updatedBy: string;
   createdDate: string;
 }
+
+export type ICoordinatorNoteRequest = Omit<ICoordinatorNote, 'id' | 'createdDate' | 'year'> & {
+  year: number | null;
+};

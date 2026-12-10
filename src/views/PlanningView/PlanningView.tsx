@@ -43,7 +43,6 @@ const PlanningView: FC = () => {
         >
           <div className="planning-header-container">
             {pathname.includes('coordination') && <CoordinatorNotesDialog />}
-            <CoordinatorNotesDialog />
             <PlanningInfoPanel />
             <PlanningSummaryTable />
           </div>

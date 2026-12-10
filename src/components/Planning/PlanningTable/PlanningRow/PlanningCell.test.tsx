@@ -93,6 +93,8 @@ describe('PlanningCell', () => {
       },
     };
 
+    // Coordinator notes are fetched on mount in the coordination view
+    mockedAxios.mockResolvedValueOnce({ data: [] });
     mockedAxios.mockResolvedValueOnce({ data: updatedClass });
 
     const planningCellProps: React.ComponentProps<typeof PlanningCell> = {
