@@ -46,6 +46,7 @@ interface IProjectHashTagsDialogProps {
   projectName?: string;
   projectMode: 'edit' | 'new';
   setHashTagsState: Dispatch<SetStateAction<IProjectHashTagsState>>;
+  hashTagsData?: IHashTagsResponse | null;
 }
 
 interface IFormState {
@@ -82,11 +83,12 @@ const ProjectHashTagsDialog: FC<IProjectHashTagsDialogProps> = forwardRef(
       projectName,
       projectMode,
       setHashTagsState,
+      hashTagsData,
     },
     ref: Ref<HTMLDivElement>,
   ) => {
     const { Header, Content, ActionButtons } = Dialog;
-    const allHashTags = useGetHashTagsQuery().data ?? EMPTY_HASHTAGS;
+    const allHashTags = hashTagsData ?? EMPTY_HASHTAGS;
     const { t } = useTranslation();
     const [patchProject] = usePatchProjectMutation();
 
@@ -186,6 +188,10 @@ const ProjectHashTagsDialog: FC<IProjectHashTagsDialogProps> = forwardRef(
     // Submit hashTagsForSubmit and close the dialog
     const onSubmit = useCallback(
       async (event: MouseEvent<HTMLButtonElement>) => {
+        // Without the hashtag list the project's hashtags would be saved as empty
+        if (!hashTagsData) {
+          return;
+        }
         try {
           if (projectMode === 'new' && setHashTagsState) {
             setHashTagsState((current) => ({
@@ -206,6 +212,7 @@ const ProjectHashTagsDialog: FC<IProjectHashTagsDialogProps> = forwardRef(
         }
       },
       [
+        hashTagsData,
         hashTagsForSubmit,
         projectId,
         toggleOpenDialog,
@@ -276,7 +283,9 @@ const ProjectHashTagsDialog: FC<IProjectHashTagsDialogProps> = forwardRef(
           <ActionButtons>
             <div className="dialog-footer">
               <div data-testid="save-hash-tags-to-project">
-                <Button onClick={onSubmit}>{t('save')}</Button>
+                <Button onClick={onSubmit} disabled={!hashTagsData}>
+                  {t('save')}
+                </Button>
               </div>
             </div>
           </ActionButtons>
@@ -311,7 +320,8 @@ const ProjectHashTags: FC<IProjectHashTagsProps> = ({
   watch,
 }) => {
   const { t } = useTranslation();
-  const allHashTags = useGetHashTagsQuery().data ?? EMPTY_HASHTAGS;
+  const { data: hashTagsData } = useGetHashTagsQuery();
+  const allHashTags = hashTagsData ?? EMPTY_HASHTAGS;
   const formHashTags = watch('hashTags');
   const [state, setState] = useState<IProjectHashTagsState>(() => ({
     openDialog: false,
@@ -357,6 +367,7 @@ const ProjectHashTags: FC<IProjectHashTagsProps> = ({
               projectName={project?.name}
               projectMode={projectMode}
               setHashTagsState={setState}
+              hashTagsData={hashTagsData}
             />
           )}
         />
@@ -366,7 +377,7 @@ const ProjectHashTags: FC<IProjectHashTagsProps> = ({
         dataTestId="open-hash-tag-dialog-button"
         text={t(`projectForm.${name}`)}
         onClick={!readOnly ? toggleOpenDialog : undefined}
-        disabled={readOnly}
+        disabled={readOnly || !hashTagsData}
       />
       {/* Displayed on form (Project hashtags) */}
       <HashTagsContainer tags={projectHashTags} readOnly={readOnly} />

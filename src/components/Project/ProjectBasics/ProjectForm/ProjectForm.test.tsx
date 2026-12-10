@@ -70,7 +70,7 @@ const render = async (
   }: {
     project?: IProject;
     mode?: 'edit' | 'new';
-    hashTags?: IHashTagsResponse;
+    hashTags?: IHashTagsResponse | null;
   } = {
     project: mockProject.data,
     mode: 'edit',
@@ -84,7 +84,9 @@ const render = async (
   const defaultGet = mockedAxios.get.getMockImplementation();
   mockedAxios.get.mockImplementation((url: string, config?: unknown) =>
     url.endsWith('/project-hashtags/')
-      ? (Promise.resolve({ data: hashTags }) as ReturnType<typeof mockedAxios.get>)
+      ? ((hashTags
+          ? Promise.resolve({ data: hashTags })
+          : Promise.reject(new Error('Hashtags failed'))) as ReturnType<typeof mockedAxios.get>)
       : (defaultGet?.(url, config as never) as ReturnType<typeof mockedAxios.get>),
   );
 
@@ -238,6 +240,16 @@ const notificationTitles = (store: AppStore) =>
 
 const getPwLookupCalls = () =>
   mockedAxios.get.mock.calls.filter(([url]) => String(url).endsWith(PW_PROJECT_NAME_URL));
+
+// The button stays disabled until the hashtags have loaded
+const openHashTagDialog = async (
+  user: { click: (element: Element) => Promise<void> },
+  findByTestId: (id: string) => Promise<HTMLElement>,
+) => {
+  const openButton = await findByTestId('open-hash-tag-dialog-button');
+  await waitFor(() => expect(openButton).toBeEnabled());
+  await user.click(openButton);
+};
 
 describe('projectForm', () => {
   beforeEach(() => {
@@ -406,7 +418,7 @@ describe('projectForm', () => {
     };
 
     // Open modal
-    await user.click(await findByTestId('open-hash-tag-dialog-button'));
+    await openHashTagDialog(user, findByTestId);
     const dialog = within(await findByRole('dialog'));
 
     mockedAxios.patch.mockResolvedValueOnce(responseProject);
@@ -471,7 +483,7 @@ describe('projectForm', () => {
     addProjectUpdateEventListener(dispatch);
 
     // Open modal
-    await user.click(await findByTestId('open-hash-tag-dialog-button'));
+    await openHashTagDialog(user, findByTestId);
     const dialog = within(await findByRole('dialog'));
 
     // popular hashtag exists in the container
@@ -503,6 +515,14 @@ describe('projectForm', () => {
     removeProjectUpdateEventListener(dispatch);
   });
 
+  it('does not allow editing hashtags when loading them fails', async () => {
+    const { findByTestId, store } = await render({ hashTags: null });
+
+    await waitFor(() => expect(notificationMessages(store)).toContain('hashtagGetError'));
+    expect(await findByTestId('open-hash-tag-dialog-button')).toBeDisabled();
+    expect(mockedAxios.patch).not.toHaveBeenCalled();
+  });
+
   it('doesnt render archived hashtags as selectable, but keeps them on the project', async () => {
     const archivedHashTags: IHashTagsResponse = {
       // 'hulevesi' is selectable and 'leikkipuisto' is already added to the mockProject
@@ -517,7 +537,7 @@ describe('projectForm', () => {
     const { findByRole, findByTestId, user } = await render({ hashTags: archivedHashTags });
 
     // Open modal
-    await user.click(await findByTestId('open-hash-tag-dialog-button'));
+    await openHashTagDialog(user, findByTestId);
     const dialog = within(await findByRole('dialog'));
 
     // The archived hashtag that's already added to the project is still displayed

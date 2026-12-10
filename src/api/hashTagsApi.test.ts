@@ -41,6 +41,15 @@ describe('hashTagsApi', () => {
         popularHashTags: sortByHashtagName(popularHashTags),
       });
     });
+
+    it('notifies an error when loading fails', async () => {
+      const store = setupStore();
+      mockedAxios.mockRejectedValueOnce(new Error('API error'));
+
+      await store.dispatch(hashTagsApi.endpoints.getHashTags.initiate());
+
+      expect(notificationMessages(store)).toEqual(['hashtagGetError']);
+    });
   });
 
   describe('patchHashTag', () => {

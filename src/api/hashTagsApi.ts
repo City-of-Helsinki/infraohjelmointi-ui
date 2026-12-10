@@ -34,6 +34,20 @@ export const hashTagsApi = infraohjelmointiApi.injectEndpoints({
         hashTags: sortByHashtagName(response.hashTags),
         popularHashTags: sortByHashtagName(response.popularHashTags),
       }),
+      async onQueryStarted(_, { dispatch, queryFulfilled }) {
+        try {
+          await queryFulfilled;
+        } catch {
+          dispatch(
+            notifyError({
+              message: 'hashtagGetError',
+              title: 'loadError',
+              type: 'toast',
+              duration: 5000,
+            }),
+          );
+        }
+      },
     }),
     patchHashTag: build.mutation<IHashTag, IHashTagPatchRequest>({
       query: ({ id, data }) => ({
