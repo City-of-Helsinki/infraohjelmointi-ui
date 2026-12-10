@@ -6,11 +6,13 @@ import { useTranslation } from 'react-i18next';
 interface IAdminHashtagsToolbar {
   onSetSearchWord: (value: string) => void;
   onToggleAddHashtagDialog: () => void;
+  isAddDisabled?: boolean;
 }
 
 const AdminHashtagsToolbar: FC<IAdminHashtagsToolbar> = ({
   onSetSearchWord,
   onToggleAddHashtagDialog,
+  isAddDisabled,
 }) => {
   const { t } = useTranslation();
   return (
@@ -19,6 +21,7 @@ const AdminHashtagsToolbar: FC<IAdminHashtagsToolbar> = ({
         className="add-hashtag-button"
         data-testid="add-hashtag-button"
         onClick={onToggleAddHashtagDialog}
+        disabled={isAddDisabled}
       >
         {t('addHashTag')}
       </Button>

@@ -52,6 +52,13 @@ const render = async (
     ),
   );
 
+// The add button stays disabled until the hashtags have loaded
+const openAddHashtagDialog = async ({ findByTestId, user }: CustomRenderResult) => {
+  const addButton = await findByTestId('add-hashtag-button');
+  await waitFor(() => expect(addButton).toBeEnabled());
+  await user.click(addButton);
+};
+
 describe('AdminView', () => {
   beforeEach(() => {
     mockGetResponseProvider();
@@ -229,9 +236,10 @@ describe('AdminView', () => {
 
       mockedAxios.post.mockResolvedValueOnce(newHashtagResponse);
 
-      const { findByTestId, user, findByRole, store } = await render(null, '/admin/hashtags');
+      const renderResult = await render(null, '/admin/hashtags');
+      const { findByTestId, user, findByRole, store } = renderResult;
 
-      await user.click(await findByTestId('add-hashtag-button'));
+      await openAddHashtagDialog(renderResult);
 
       const dialog = within(await findByRole('dialog'));
 
@@ -290,9 +298,10 @@ describe('AdminView', () => {
         value: ['Hashtag already exists with the same name'],
       });
 
-      const { findByTestId, user, findByRole, store } = await render(null, '/admin/hashtags');
+      const renderResult = await render(null, '/admin/hashtags');
+      const { findByTestId, user, findByRole, store } = renderResult;
 
-      await user.click(await findByTestId('add-hashtag-button'));
+      await openAddHashtagDialog(renderResult);
       const dialog = within(await findByRole('dialog'));
 
       await user.type(await dialog.findByTestId('hashtag-name-input'), 'leikkipaikka');
@@ -311,9 +320,10 @@ describe('AdminView', () => {
     it('shows an error toast when adding a hashtag fails without field errors', async () => {
       mockedAxios.post.mockRejectedValueOnce({ status: 500, message: 'Server error' });
 
-      const { findByTestId, user, findByRole, store } = await render(null, '/admin/hashtags');
+      const renderResult = await render(null, '/admin/hashtags');
+      const { user, findByRole, store } = renderResult;
 
-      await user.click(await findByTestId('add-hashtag-button'));
+      await openAddHashtagDialog(renderResult);
       const dialog = within(await findByRole('dialog'));
 
       await user.type(await dialog.findByTestId('hashtag-name-input'), 'aakkonen');
@@ -324,6 +334,24 @@ describe('AdminView', () => {
           expect.objectContaining({ message: 'hashtagPostError' }),
         ]),
       );
+    });
+
+    it('does not allow adding a hashtag when loading the hashtags fails', async () => {
+      const defaultGet = mockedAxios.get.getMockImplementation();
+      mockedAxios.get.mockImplementation((url: string, config?: unknown) =>
+        url.endsWith('/project-hashtags/')
+          ? (Promise.reject(new Error('Hashtags failed')) as ReturnType<typeof mockedAxios.get>)
+          : (defaultGet?.(url, config as never) as ReturnType<typeof mockedAxios.get>),
+      );
+
+      const { findByTestId, store } = await render(null, '/admin/hashtags');
+
+      await waitFor(() =>
+        expect(store.getState().notifications).toEqual([
+          expect.objectContaining({ message: 'hashtagGetError' }),
+        ]),
+      );
+      expect(await findByTestId('add-hashtag-button')).toBeDisabled();
     });
   });
 });

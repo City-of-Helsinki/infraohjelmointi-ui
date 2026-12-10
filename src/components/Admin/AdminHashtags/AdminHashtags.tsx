@@ -88,6 +88,8 @@ const AdminHashtags = () => {
       <AdminHashtagsToolbar
         onSetSearchWord={onSetSearchWord}
         onToggleAddHashtagDialog={onToggleAddHashtagDialog}
+        // A new hashtag can only be merged into a loaded list
+        isAddDisabled={!data}
       />
       {isLoading ? (
         <LoadingSpinner small data-testid="admin-hashtags-loading" />
