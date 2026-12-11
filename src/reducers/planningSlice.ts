@@ -1,7 +1,5 @@
 import { IClass } from '@/interfaces/classInterfaces';
 import {
-  IPlanningNotesDialogData,
-  IPlanningNotesModalData,
   IPlanningRow,
   IPlanningRowSelections,
   PlanningMode,
@@ -9,16 +7,8 @@ import {
 import { ILocation } from '@/interfaces/locationInterfaces';
 import { IProject } from '@/interfaces/projectInterfaces';
 import { RootState } from '@/store';
-import { createAsyncThunk, createSlice, PayloadAction } from '@reduxjs/toolkit';
-import { getCoordinatorNotes, postCoordinatorNoteToProject } from '@/services/noteServices';
-import { IError } from '@/interfaces/common';
-import { ICoordinatorNote } from '@/interfaces/noteInterfaces';
+import { createSlice, PayloadAction } from '@reduxjs/toolkit';
 
-interface ICoordinatorNotesModalOpen {
-  isOpen: boolean;
-  id: string;
-  selectedYear: number | null;
-}
 interface IPlanningState {
   selectedYears: number[];
   startYear: number;
@@ -33,30 +23,7 @@ interface IPlanningState {
   hoverTooltipsEnabled: boolean;
   changeHistoryEnabled: boolean;
   isLoading: boolean;
-  notesDialogOpen: boolean;
-  notesDialogData: IPlanningNotesDialogData;
-  notesModalOpen: ICoordinatorNotesModalOpen;
-  notesModalData: IPlanningNotesModalData;
-  coordinatorNotes: ICoordinatorNote[];
 }
-
-export const getCoordinatorNotesThunk = createAsyncThunk(
-  'coordinatorNotes/getByProject',
-  async (_, thunkAPI) => {
-    return await getCoordinatorNotes()
-      .then((res) => res)
-      .catch((err: IError) => thunkAPI.rejectWithValue(err));
-  },
-);
-
-export const postCoordinatorNoteToProjectThunk = createAsyncThunk(
-  'coordinatorNotes/postNote',
-  async (request: ICoordinatorNote, thunkAPI) => {
-    return await postCoordinatorNoteToProject(request)
-      .then((res) => res)
-      .catch((err: IError) => thunkAPI.rejectWithValue(err));
-  },
-);
 
 const initialState: IPlanningState = {
   selectedYears: [],
@@ -80,11 +47,6 @@ const initialState: IPlanningState = {
   hoverTooltipsEnabled: true,
   changeHistoryEnabled: false,
   isLoading: false,
-  notesDialogOpen: false,
-  notesDialogData: { name: '', id: '', selectedYear: null },
-  notesModalOpen: { isOpen: false, id: '', selectedYear: null },
-  notesModalData: { name: '', id: '' },
-  coordinatorNotes: [],
 };
 
 export const planningSlice = createSlice({
@@ -191,32 +153,6 @@ export const planningSlice = createSlice({
     setIsPlanningLoading(state, action: PayloadAction<boolean>) {
       return { ...state, isLoading: action.payload };
     },
-    setNotesDialogOpen(state, action: PayloadAction<boolean>) {
-      return { ...state, notesDialogOpen: action.payload };
-    },
-    setNotesDialogData(state, action: PayloadAction<IPlanningNotesDialogData>) {
-      return { ...state, notesDialogData: action.payload };
-    },
-    setNotesModalOpen(state, action: PayloadAction<ICoordinatorNotesModalOpen>) {
-      return { ...state, notesModalOpen: action.payload };
-    },
-    setNotesModalData(state, action: PayloadAction<IPlanningNotesModalData>) {
-      return { ...state, notesModalData: action.payload };
-    },
-  },
-  extraReducers: (builder) => {
-    builder.addCase(
-      getCoordinatorNotesThunk.fulfilled,
-      (state, action: PayloadAction<ICoordinatorNote[]>) => {
-        return { ...state, coordinatorNotes: action.payload };
-      },
-    );
-    builder.addCase(
-      getCoordinatorNotesThunk.rejected,
-      (state, action: PayloadAction<IError | unknown>) => {
-        return { ...state, coordinatorNotesError: action.payload };
-      },
-    );
   },
 });
 
@@ -231,11 +167,6 @@ export const selectForcedToFrame = (state: RootState) => state.planning.forcedTo
 export const selectHoverTooltipsEnabled = (state: RootState) => state.planning.hoverTooltipsEnabled;
 export const selectChangeHistoryEnabled = (state: RootState) => state.planning.changeHistoryEnabled;
 export const selectIsPlanningLoading = (state: RootState) => state.planning.isLoading;
-export const selectNotesDialogOpen = (state: RootState) => state.planning.notesDialogOpen;
-export const selectNotesDialogData = (state: RootState) => state.planning.notesDialogData;
-export const selectNotesModalOpen = (state: RootState) => state.planning.notesModalOpen;
-export const selectNotesModalData = (state: RootState) => state.planning.notesModalData;
-export const selectNotes = (state: RootState) => state.planning.coordinatorNotes;
 
 export const {
   toggleSelectedYear,
@@ -257,10 +188,6 @@ export const {
   setHoverTooltipsEnabled,
   setChangeHistoryEnabled,
   setIsPlanningLoading,
-  setNotesDialogOpen,
-  setNotesDialogData,
-  setNotesModalOpen,
-  setNotesModalData,
 } = planningSlice.actions;
 
 export default planningSlice.reducer;
