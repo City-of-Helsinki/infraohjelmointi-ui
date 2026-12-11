@@ -1,8 +1,9 @@
 import { IGroupForm } from '@/interfaces/formInterfaces';
-
 import { useForm } from 'react-hook-form';
-
+import { yupResolver } from '@hookform/resolvers/yup';
+import * as yup from 'yup';
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import useClassOptions from '@/hooks/useClassOptions';
 import useLocationOptions from '@/hooks/useLocationOptions';
 import { IGroup } from '@/interfaces/groupInterfaces';
@@ -117,6 +118,7 @@ const useGroupValues = (projects?: IOption[], id?: string | null) => {
 
 const useGroupForm = (projects?: IOption[], id?: string | null) => {
   const { formValues, group } = useGroupValues(projects, id);
+  const { t } = useTranslation();
 
   const allProjects = useAppSelector(selectProjects);
   const projectSubDivisions = useAppSelector(selectProjectSubDivisions);
@@ -130,6 +132,66 @@ const useGroupForm = (projects?: IOption[], id?: string | null) => {
   const { selectedClass, selectedLocation } = selections;
   const classOptions = useClassOptions(selectedClass);
   const locationOptions = useLocationOptions(selectedLocation);
+  const hasSubClassOptions = classOptions.subClasses.length > 0;
+  const validationSchema = useMemo(
+    () =>
+      yup
+        .object({
+          name: yup.string().required(t('validation.required', { field: 'Ryhmän nimi' }) ?? ''),
+          masterClass: yup
+            .mixed<IOption>()
+            .defined()
+            .test('required', t('validation.required', { field: 'Pääluokka' }) ?? '', (option) =>
+              Boolean(option?.value),
+            ),
+          class: yup
+            .mixed<IOption>()
+            .defined()
+            .test('required', t('validation.required', { field: 'Luokka' }) ?? '', (option) =>
+              Boolean(option?.value),
+            ),
+          subClass: yup
+            .mixed<IOption>()
+            .defined()
+            .test(
+              'required',
+              t('validation.required', { field: 'Alaluokka' }) ?? '',
+              (option) => !hasSubClassOptions || Boolean(option?.value),
+            ),
+          district: yup
+            .mixed<IOption>()
+            .defined()
+            .test('special-sub-class-district', function (district) {
+              const subClass = (this.parent as IGroupForm).subClass;
+              const requiresDistrict = ['suurpiiri', 'östersundom'].some((keyword) =>
+                subClass.label.includes(keyword),
+              );
+
+              if (!requiresDistrict) {
+                return true;
+              }
+
+              if (!district?.value) {
+                return this.createError({
+                  message: t('validation.required', { field: 'Suurpiiri' }) ?? '',
+                });
+              }
+
+              if (!district.label || !subClass.label.includes(district.label)) {
+                return this.createError({
+                  message: t('validation.incorrectLocation', { field: 'suurpiiri' }) ?? '',
+                });
+              }
+
+              return true;
+            }),
+          division: yup.mixed<IOption>().defined(),
+          subDivision: yup.mixed<IOption>().defined(),
+          projectsForSubmit: yup.array().of(yup.mixed<IOption>().defined()).defined(),
+        })
+        .required(),
+    [hasSubClassOptions, t],
+  );
 
   const lowestSelectedLocationLevel = (
     divisionValue: string | undefined,
@@ -218,6 +280,7 @@ const useGroupForm = (projects?: IOption[], id?: string | null) => {
   const formMethods = useForm<IGroupForm>({
     defaultValues: useMemo(() => formValues, [formValues]),
     mode: 'onSubmit',
+    resolver: yupResolver(validationSchema),
   });
   useEffect(() => {
     setSelections((current) => ({
@@ -226,7 +289,19 @@ const useGroupForm = (projects?: IOption[], id?: string | null) => {
       selectedLocation: formValues.division.value || formValues.district.value,
     }));
   }, [formValues.subClass.value, formValues.division.value, formValues.district.value]);
-  const { watch, setValue, reset } = formMethods;
+  const {
+    watch,
+    setValue,
+    reset,
+    trigger,
+    formState: { submitCount },
+  } = formMethods;
+
+  useEffect(() => {
+    if (submitCount > 0) {
+      trigger('subClass');
+    }
+  }, [hasSubClassOptions, submitCount, trigger]);
 
   useEffect(() => {
     if (group) {
