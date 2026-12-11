@@ -7,6 +7,7 @@ import GroupProjectSearch from './GroupProjectSearch';
 import useGroupForm from '@/forms/useGroupForm';
 import { useAppSelector } from '@/hooks/common';
 import { IGroupForm } from '@/interfaces/formInterfaces';
+import { SubmitErrorHandler } from 'react-hook-form';
 import { usePatchGroupMutation, usePostGroupMutation } from '@/api/groupApi';
 import { IGroupPatchRequestObject, IGroupRequest } from '@/interfaces/groupInterfaces';
 import { useNavigate, createSearchParams } from 'react-router';
@@ -143,11 +144,17 @@ const DialogContainer: FC<IDialogProps> = memo(
       ],
     );
 
+    const onFormInvalid = useCallback<SubmitErrorHandler<IGroupForm>>((errors) => {
+      if (errors.district) {
+        setShowAdvanceFields(true);
+      }
+    }, []);
+
     const handleOnSubmitForm = useCallback(
       (e: unknown) => {
-        handleSubmit(onSubmit).call(e).catch(Promise.reject);
+        handleSubmit(onSubmit, onFormInvalid).call(e).catch(Promise.reject);
       },
-      [handleSubmit, onSubmit],
+      [handleSubmit, onFormInvalid, onSubmit],
     );
 
     const toggleAdvanceFields = useCallback((e: MouseEvent<HTMLButtonElement>) => {
@@ -167,27 +174,12 @@ const DialogContainer: FC<IDialogProps> = memo(
       [control],
     );
 
-    const customValidation = useCallback(
-      (d: IOption, fieldName: string) =>
-        Object.keys(d).includes('value') && d.value !== ''
-          ? true
-          : t('validation.required', { field: fieldName }) || '',
-      [t],
+    const isSpecialSubClass = ['suurpiiri', 'östersundom'].some((keyword) =>
+      subClassField.label.includes(keyword),
     );
-
-    const districtValidation = useCallback(
-      (d: IOption, subClass: string) =>
-        ['suurpiiri', 'östersundom'].some((subClassSubstring) =>
-          subClass.includes(subClassSubstring),
-        ) && !subClass.includes(d.label)
-          ? t('validation.incorrectLocation', { field: 'suurpiiri' }) || ''
-          : true,
-      [t],
-    );
-
-    const getDivisionValidation = useCallback(() => {
-      return {};
-    }, []);
+    const hasHiddenRequiredDistrict = isSpecialSubClass && !showAdvanceFields;
+    const hasMissingRequiredSubClass =
+      classOptions.subClasses.length > 0 && !formMethods.getValues('subClass.value');
     const advanceFieldIcons = useMemo(
       () => (showAdvanceFields ? <IconAngleUp /> : <IconAngleDown />),
       [showAdvanceFields],
@@ -230,53 +222,27 @@ const DialogContainer: FC<IDialogProps> = memo(
                     <div>
                       {/* Basic fields */}
                       <div className="search-form-content">
-                        <TextField
-                          {...formProps('name')}
-                          rules={{
-                            required: t('validation.required', { field: 'Ryhmän nimi' }) ?? '',
-                          }}
-                        />
+                        <TextField {...formProps('name')} required />
                         <SelectField
                           clearable={!editMode}
                           disabled={editMode}
                           {...formProps('masterClass')}
-                          rules={{
-                            required: t('validation.required', { field: 'Pääluokka' }) ?? '',
-                            validate: {
-                              isPopulated: (mc: IOption) => customValidation(mc, 'Pääluokka'),
-                            },
-                          }}
+                          required
                           options={classOptions.masterClasses}
                         />
                         <SelectField
                           clearable={!editMode}
                           disabled={editMode}
                           {...formProps('class')}
-                          rules={{
-                            required: t('validation.required', { field: 'Luokka' }) ?? '',
-                            validate: {
-                              isPopulated: (c: IOption) => customValidation(c, 'Luokka'),
-                            },
-                          }}
+                          required
                           options={classOptions.classes}
                         />
                         <SelectField
                           clearable={!editMode}
                           disabled={editMode}
                           {...formProps('subClass')}
+                          required={classOptions.subClasses.length > 0}
                           options={classOptions.subClasses}
-                          rules={{
-                            required:
-                              classOptions.subClasses.length > 0
-                                ? (t('validation.required', { field: 'Alaluokka' }) ?? '')
-                                : '',
-                            validate: {
-                              isPopulated: (c: IOption) =>
-                                classOptions.subClasses.length > 0
-                                  ? (customValidation(c, 'Alaluokka') ?? '')
-                                  : true,
-                            },
-                          }}
                         />
                       </div>
                       {/* Advance fields */}
@@ -284,22 +250,11 @@ const DialogContainer: FC<IDialogProps> = memo(
                         <div className="search-form-content">
                           <SelectField
                             {...formProps('district')}
-                            rules={{
-                              required: ['suurpiiri', 'östersundom'].some((subClassSubstring) =>
-                                subClassField.label.includes(subClassSubstring),
-                              )
-                                ? (t('validation.required', { field: 'Suurpiiri' }) ?? '')
-                                : '',
-                              validate: {
-                                isValidDistrict: (d: IOption) =>
-                                  districtValidation(d, subClassField.label),
-                              },
-                            }}
+                            required={isSpecialSubClass}
                             options={locationOptions.districts}
                           />
                           <SelectField
                             {...formProps('division')}
-                            rules={getDivisionValidation()}
                             options={locationOptions.divisions}
                           />
                           <SelectField
@@ -332,7 +287,10 @@ const DialogContainer: FC<IDialogProps> = memo(
               <Button
                 onClick={handleOnSubmitForm}
                 data-testid={editMode ? 'save-group-button' : 'create-group-button'}
-                disabled={!formMethods.formState.isValid}
+                disabled={
+                  (!formMethods.formState.isValid || hasMissingRequiredSubClass) &&
+                  !hasHiddenRequiredDistrict
+                }
               >
                 {editMode ? t('save') : t('groupForm.createGroup')}
               </Button>
