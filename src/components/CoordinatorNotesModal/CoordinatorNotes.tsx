@@ -16,7 +16,7 @@ const CoordinatorNotes = ({ id, name, type, year }: ICoordinatorNotesProps) => {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const containerRef = useRef<HTMLSpanElement>(null);
 
-  // Select only a boolean so cells re-render only when their own note status changes
+  // Return only this coordinator's note status so the cell re-renders only when it changes
   const { hasNotes } = useGetCoordinatorNotesQuery(undefined, {
     selectFromResult: ({ data }) => ({
       hasNotes: !!data?.some((note) => note.year === year && note.coordinatorClass === id),
