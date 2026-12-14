@@ -197,22 +197,15 @@ export default function useTalpaForm(project: IProject | null) {
     const requiredMessage = (field: string) =>
       t('validation.required', { field: t(`validation.${field}`) }) ?? '';
     const requiredText = (field: string) =>
-      yup
-        .string()
-        .defined()
-        .test('required', requiredMessage(field), (value) => Boolean(value));
+      yup.string().defined().test('required', requiredMessage(field), Boolean);
     const requiredOption = (field: string) =>
-      yup
-        .mixed<IOption>()
-        .nullable()
-        .defined()
-        .test('required', requiredMessage(field), (value) => Boolean(value));
+      yup.mixed<IOption>().nullable().defined().test('required', requiredMessage(field), Boolean);
     const requiredDate = (field: string) =>
       yup
         .string()
         .nullable()
         .defined()
-        .test('required', requiredMessage(field), (value) => Boolean(value))
+        .test('required', requiredMessage(field), Boolean)
         .test(
           'valid-date',
           t('validation.invalidDate'),
