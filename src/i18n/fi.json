@@ -1076,7 +1076,7 @@
       "title": "Helsingin kaupunki",
       "rowTitle": "Infrahankkeiden investointiohjelma 10-vuotiskaudelle",
       "documentName": "infrahankkeiden investointiohjelma 10-vuotiskaudelle",
-      "tooltip": "Näyttää infrahankkeiden ajantasaiset suunnitellut kustannukset ja ajoitukset kymmenen vuoden tarkastelujaksolle. Raporttia käytetään investointien yhteensovittamiseen ja pitkän aikavälin suunnitteluun. Raportti otetaan koordinointinäkymästä."
+      "tooltip": "Näyttää infrahankkeiden ajantasaiset suunnitellut kustannukset ja ajoitukset kymmenen vuoden tarkastelujaksolle. Raporttia käytetään investointien yhteensovittamiseen ja pitkän aikavälin suunnitteluun. Raportti otetaan koordinointinäkymästä. Raportti on saatavilla myös katselijakäyttäjälle."
     },
     "operationalEnvironmentAnalysis": {
       "rowTitle": "Investoinnit luokittain",
@@ -1104,7 +1104,7 @@
     "strategy": {
       "rowTitle": "Toimintasuunnitelma",
       "documentName": "toimintasuunnitelma",
-      "tooltip": "Näyttää toimintasuunnitelman hankkeiden kustannukset ja aikataulut tämänhetkisen arvion mukaisesti. Raportille valitaan tarkasteltava vuosi. Raportti otetaan koordinointinäkymästä.",
+      "tooltip": "Näyttää toimintasuunnitelman hankkeiden kustannukset ja aikataulut tämänhetkisen arvion mukaisesti. Raportille valitaan tarkasteltava vuosi. Raportti otetaan koordinointinäkymästä. Raportti on saatavilla myös katselijakäyttäjälle.",
       "title": "Helsingin kaupunki",
       "subtitle": "Yleisten alueiden ja tonttien rakentamiskelpoiseksi saattamisen investointiohjelma {{startYear}}",
       "projectNameTitle": "Hanke",
@@ -1131,7 +1131,7 @@
     "constructionProgram": {
       "rowTitle": "Rakentamisohjelma",
       "documentName": "rakentamisohjelma",
-      "tooltip": "Näyttää taloussuunnitelmakauden rakentamisohjelmaan sisältyvät hankkeet, joiden kokonaisrahoitusvaraus ylittää miljoona euroa. Raportti otetaan koordinointinäkymästä.",
+      "tooltip": "Näyttää taloussuunnitelmakauden rakentamisohjelmaan sisältyvät hankkeet, joiden kokonaisrahoitusvaraus ylittää miljoona euroa. Raportti otetaan koordinointinäkymästä. Raportti on saatavilla myös katselijakäyttäjälle.",
       "title": "Helsingin kaupunki",
       "subtitle": "Yleisten alueiden ja tonttien rakentamiskelpoiseksi saattamisen rakentamisohjelma vuosiksi {{startYear}}-{{endYear}} (Vähintään 1,0 milj. euron hankkeet)",
       "classSummary": "Hankkeet yhteensä",
