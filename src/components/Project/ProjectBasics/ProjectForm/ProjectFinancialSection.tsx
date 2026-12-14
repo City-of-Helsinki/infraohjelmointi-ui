@@ -18,8 +18,9 @@ import { selectIsProjectSaving } from '@/reducers/projectSlice';
 import TextAreaField from '@/components/shared/TextAreaField';
 import RadioCheckboxField from '@/components/shared/RadioCheckboxField';
 import { Option } from 'hds-react';
-import { getProjectSapCosts } from '@/reducers/sapCostSlice';
+import { selectProjectSapCosts } from '@/api/sapCostsApi';
 import { IProject } from '@/interfaces/projectInterfaces';
+import { ISapCost } from '@/interfaces/sapCostsInterfaces';
 import useRestrictedClassAccess from '@/hooks/useRestrictedClassAccess';
 
 interface IProjectFinancialSectionProps {
@@ -59,13 +60,15 @@ const ProjectFinancialSection: FC<IProjectFinancialSectionProps> = ({
   const { isRestricted, canEditClass } = useRestrictedClassAccess();
 
   const isSaving = useAppSelector(selectIsProjectSaving);
-  const sapCosts = useAppSelector(getProjectSapCosts);
+  const sapCosts = useAppSelector((state) =>
+    selectProjectSapCosts(state, new Date().getFullYear()),
+  );
 
   const currentYearsSapValues = project?.currentYearsSapValues;
   const currentYearSapValues = useMemo(() => {
     if (currentYearsSapValues) {
       const filteredSapValues = currentYearsSapValues
-        .filter((value) => value.project_id != null)
+        .filter((value): value is ISapCost & { project_id: string } => value.project_id != null)
         .map((value) => ({
           id: value.project_id,
           year: value.year,

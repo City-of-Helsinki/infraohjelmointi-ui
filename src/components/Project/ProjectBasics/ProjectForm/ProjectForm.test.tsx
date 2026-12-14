@@ -37,9 +37,10 @@ import * as projectApiHooks from '@/api/projectApi';
 import { mockUser } from '@/mocks/mockUsers';
 import { AppStore } from '@/store';
 import { IPerson } from '@/interfaces/personsInterfaces';
-import { mockAllSapCostsProject, mockCurrentYearSapCostsProject } from '@/mocks/mockSapCosts';
+import { mockAllSapCostsProject } from '@/mocks/mockSapCosts';
 import { moveBudgetBackwards, moveBudgetForwards } from './financesUtils';
 import * as userRoleHelpers from '@/utils/userRoleHelpers';
+import { sapCostsApi } from '@/api/sapCostsApi';
 import type { Mocked } from 'vitest';
 
 vi.mock('axios');
@@ -90,8 +91,8 @@ const render = async (
       : (defaultGet?.(url, config as never) as ReturnType<typeof mockedAxios.get>),
   );
 
-  return await act(async () =>
-    renderWithProviders(
+  return await act(async () => {
+    const rendered = renderWithProviders(
       <Route>
         <Route
           path="/"
@@ -140,19 +141,17 @@ const render = async (
             priorities: [],
             error: {},
           },
-          sapCosts: {
-            projects: mockAllSapCostsProject.data,
-            currentYearSapProjects: {
-              [new Date().getFullYear()]: mockCurrentYearSapCostsProject.data,
-            },
-            groups: {},
-            currentYearSapGroups: {},
-            error: null,
-          },
         },
       },
-    ),
-  );
+    );
+    await rendered.store.dispatch(
+      sapCostsApi.util.upsertQueryData('getSapCosts', new Date().getFullYear(), {
+        projects: mockAllSapCostsProject.data,
+        groups: {},
+      }),
+    );
+    return rendered;
+  });
 };
 
 const sendProjectUpdateEventForProject = async (project: IProject) => {

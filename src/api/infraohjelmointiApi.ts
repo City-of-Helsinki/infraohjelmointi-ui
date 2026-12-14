@@ -80,6 +80,7 @@ export const infraohjelmointiApi = createApi({
     'PersonalDataRetention',
     'AppStateValues',
     'CoordinatorNotes',
+    'SapCosts',
   ],
   // Endpoints are injected in other files in order to keep them modular
   endpoints: () => ({}),
