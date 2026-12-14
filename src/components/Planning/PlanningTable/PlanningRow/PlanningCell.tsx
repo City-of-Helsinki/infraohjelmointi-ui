@@ -5,13 +5,9 @@ import PlanningForecastSums from './PlanningForecastSums';
 import { useAppDispatch, useAppSelector } from '@/hooks/common';
 import {
   selectForcedToFrame,
-  selectNotes,
-  selectNotesModalOpen,
   selectPlanningMode,
   selectSelectedYears,
   selectStartYear,
-  setNotesModalData,
-  setNotesModalOpen,
 } from '@/reducers/planningSlice';
 import { removeHoveredClassFromMonth, setHoveredClassToMonth } from '@/utils/common';
 import { usePatchCoordinationClassMutation } from '@/api/classApi';
@@ -36,8 +32,8 @@ import {
 import { updateDistrict } from '@/reducers/locationSlice';
 import { ILocation } from '@/interfaces/locationInterfaces';
 
-import { CoordinatorNotesModal } from '@/components/CoordinatorNotesModal';
-import { IconAlertCircle, IconSpeechbubble, IconSpeechbubbleText } from 'hds-react';
+import { CoordinatorNotes } from '@/components/CoordinatorNotesModal';
+import { IconAlertCircle } from 'hds-react';
 import { useLocation } from 'react-router';
 import TooltipWrapper from './HoverTooltip/TooltipWrapper';
 
@@ -75,24 +71,6 @@ const PlanningCell: FC<IPlanningCellProps> = ({ type, id, cell, name }) => {
   const UPDATE_CELL_DATA = 'update-cell-data';
 
   const editFrameBudgetInputRef = useRef<HTMLInputElement>(null);
-
-  const notes = useAppSelector(selectNotes);
-  const notesModalOpen = useAppSelector(selectNotesModalOpen);
-
-  const matchingNotes = notes.filter((note) => note.year === year && note.coordinatorClass === id);
-
-  const toggleCoordinatorNotesModal = useCallback(() => {
-    const isCurrentModalOpen =
-      notesModalOpen.isOpen && notesModalOpen.id === id && notesModalOpen.selectedYear === year;
-
-    if (isCurrentModalOpen) {
-      dispatch(setNotesModalOpen({ isOpen: false, id: '', selectedYear: null }));
-      return;
-    }
-
-    dispatch(setNotesModalOpen({ isOpen: true, id, selectedYear: year }));
-    dispatch(setNotesModalData({ name, id }));
-  }, [dispatch, id, name, notesModalOpen, year]);
 
   const onEditFrameBudget = useCallback(() => {
     setEditFrameBudget((current) => !current);
@@ -284,9 +262,10 @@ const PlanningCell: FC<IPlanningCellProps> = ({ type, id, cell, name }) => {
           {isCurrentOrPastYear && (
             <PlanningForecastSums cell={cell} id={id} type={type} sapCosts={groupSapCurrentYear} />
           )}
-          {moment.months().map((m) => {
+          {moment.months().map((m, monthIndex) => {
             const hoverKey = `${year}-${m}`;
-            if (pathname.includes('coordination') && m === 'tammikuu') {
+            // Coordinator notes are shown in the first month cell
+            if (pathname.includes('coordination') && monthIndex === 0) {
               return (
                 <td
                   key={`coordination-${id}-${m}`}
@@ -297,14 +276,7 @@ const PlanningCell: FC<IPlanningCellProps> = ({ type, id, cell, name }) => {
                   onFocus={() => setHoveredClassToMonth(hoverKey)}
                   onMouseLeave={() => removeHoveredClassFromMonth(hoverKey)}
                 >
-                  <button id="coordinator-note" onClick={toggleCoordinatorNotesModal}>
-                    {matchingNotes.length ? (
-                      <IconSpeechbubbleText color="white" />
-                    ) : (
-                      <IconSpeechbubble color="white" />
-                    )}
-                  </button>
-                  <CoordinatorNotesModal id={id} type={type} selectedYear={year} />
+                  <CoordinatorNotes id={id} name={name} type={type} year={year} />
                 </td>
               );
             }

@@ -888,6 +888,7 @@
       "noteImageGetError": "Muistiinpanoon liitetyn kuvan lataaminen epäonnistui.",
       "noteImagePostError": "Muistiinpanoon liitetyn kuvan lisääminen epäonnistui.",
       "noteImageDeleteError": "Muistiinpanoon liitetyn kuvan poistaminen epäonnistui.",
+      "coordinatorNotesGetError": "Koordinaattorin muistiinpanojen lataaminen epäonnistui",
       "projectProgrammeAttachmentLoadError": "Liitteen lataaminen epäonnistui."
     }
   },

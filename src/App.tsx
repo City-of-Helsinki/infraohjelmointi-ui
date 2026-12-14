@@ -36,7 +36,8 @@ import { groupApi } from './api/groupApi';
 import { clearLoading, setLoading } from './reducers/loaderSlice';
 import { getSapCostsThunk, getSapCurrentYearThunk } from './reducers/sapCostSlice';
 import moment from 'moment';
-import 'moment/locale/fi';
+// The UMD 'moment/locale/fi' registers the locale on a different moment instance under Vite
+import 'moment/dist/locale/fi';
 import ScrollHandler from './components/shared/ScrollHandler';
 import { ProjectBasics } from './components/Project/ProjectBasics';
 import { notifyError } from './reducers/notificationSlice';
@@ -48,11 +49,7 @@ import AdminMenus from './components/Admin/AdminMenus';
 import AdminFunctions from './components/Admin/AdminFunctions';
 import { selectUser } from './reducers/authSlice';
 import useUpdateEvents from './hooks/useUpdateEvents';
-import {
-  getCoordinatorNotesThunk,
-  selectStartYear,
-  setIsPlanningLoading,
-} from './reducers/planningSlice';
+import { selectStartYear, setIsPlanningLoading } from './reducers/planningSlice';
 import AccessDeniedView from './views/AccessDeniedView';
 import { isUserOnlyViewer } from './utils/userRoleHelpers';
 import MaintenanceView from './views/Maintenance';
@@ -66,6 +63,8 @@ import ProjectProgramme from './components/Project/ProjectProgramme/ProjectProgr
 import { MAINTENANCE_MODE } from './config/env';
 
 const LOADING_APP_ID = 'loading-app-data';
+
+moment.locale('fi');
 
 export const loadPlanningData = async (dispatch: AppDispatch, year: number) => {
   dispatch(setIsPlanningLoading(true));
@@ -178,9 +177,6 @@ const App: FC = () => {
   // Initialize states that are used everywhere in the app
   useEffect(() => {
     const initializeStates = async () => {
-      // Set moments locale to finnish for the app
-      moment().locale('fi');
-
       // When maintenance mode is on, don't fetch data
       if (MAINTENANCE_MODE) {
         setAppDataReady(true);
@@ -196,7 +192,6 @@ const App: FC = () => {
       try {
         setAppDataReady(false);
         await dispatch(getListsThunk());
-        await dispatch(getCoordinatorNotesThunk());
       } catch (e) {
         console.log('Error getting app data: ', e);
         dispatch(notifyError({ message: 'appDataError', type: 'notification', title: '500' }));

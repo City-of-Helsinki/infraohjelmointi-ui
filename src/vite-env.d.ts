@@ -16,4 +16,4 @@ interface ImportMeta {
 }
 
 declare module 'hds-core';
-declare module 'moment/locale/fi';
+declare module 'moment/dist/locale/fi';
