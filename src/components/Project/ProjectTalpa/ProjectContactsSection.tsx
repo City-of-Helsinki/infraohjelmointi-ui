@@ -1,7 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { FormSectionTitle, TextField } from '@/components/shared';
 import { getFieldProps } from './ProjectTalpaForm';
-import { validateEmail, validateRequired } from '@/utils/validation';
 import styles from './styles.module.css';
 
 export default function ProjectContactsSection() {
@@ -16,7 +15,7 @@ export default function ProjectContactsSection() {
           {...getFieldProps('streetAddress')}
           wrapperClassName="flex-1"
           size="full"
-          rules={{ ...validateRequired('streetAddress', t) }}
+          required
           placeholder={t('projectTalpaForm.streetAddressPlaceholder')}
         />
         {/* Postinumero */}
@@ -24,7 +23,7 @@ export default function ProjectContactsSection() {
           {...getFieldProps('postalCode')}
           wrapperClassName="flex-1"
           size="full"
-          rules={{ ...validateRequired('postalCode', t) }}
+          required
         />
       </div>
       <div className={styles.formRowWithColumns}>
@@ -33,7 +32,7 @@ export default function ProjectContactsSection() {
           {...getFieldProps('responsiblePerson')}
           wrapperClassName="flex-1"
           size="full"
-          rules={{ ...validateRequired('responsiblePerson', t) }}
+          required
           placeholder={t('projectTalpaForm.responsiblePersonPlaceholder')}
         />
         {/* Vastuuhenkilön sähköposti */}
@@ -41,7 +40,7 @@ export default function ProjectContactsSection() {
           {...getFieldProps('responsiblePersonEmail')}
           wrapperClassName="flex-1"
           size="full"
-          rules={{ ...validateRequired('responsiblePersonEmail', t), ...validateEmail(t) }}
+          required
           placeholder={t('projectTalpaForm.responsiblePersonEmailPlaceholder')}
         />
       </div>

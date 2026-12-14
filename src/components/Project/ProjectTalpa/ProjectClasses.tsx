@@ -9,7 +9,6 @@ import { useEffect, useMemo } from 'react';
 import { groupOptions } from '@/utils/common';
 import { BudgetItemNumber } from './budgetItemNumber';
 import { InvestmentProfile } from './investmentProfile';
-import { validateRequired } from '@/utils/validation';
 import { ITalpaAssetClass, ITalpaServiceClass, TalpaReadiness } from '@/interfaces/talpaInterfaces';
 import { TalpaProfileName } from './profileName';
 
@@ -89,7 +88,7 @@ export default function ProjectClassesSection() {
         options={serviceClassOptions}
         shouldTranslate={false}
         size="full"
-        rules={{ ...validateRequired('serviceClass', t) }}
+        required
         placeholder={t('projectTalpaForm.serviceClassPlaceholder')}
       />
       {/* Käyttöomaisuusluokka */}
@@ -97,7 +96,7 @@ export default function ProjectClassesSection() {
         {...getFieldProps('assetClass')}
         groups={assetClassGroups}
         size="full"
-        rules={{ ...validateRequired('assetClass', t) }}
+        required
         placeholder={t('projectTalpaForm.assetClassPlaceholder')}
       />
       {/* Proﬁiilin nimi */}
@@ -116,7 +115,7 @@ export default function ProjectClassesSection() {
           ]}
           size="full"
           wrapperClassName="basis-1/3"
-          rules={{ ...validateRequired('readiness', t) }}
+          required
         />
       </div>
     </div>

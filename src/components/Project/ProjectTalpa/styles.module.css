@@ -2,3 +2,9 @@
 .formRowWithColumns {
   @apply flex flex-col gap-4 md:flex-row;
 }
+
+.dateField input[aria-describedby*='-error'],
+.dateField input[aria-describedby*='-error']:hover,
+.dateField input[aria-describedby*='-error']:focus {
+  border-color: var(--color-error);
+}
