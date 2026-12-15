@@ -8,12 +8,11 @@ import { selectProjectPhases } from '@/reducers/listsSlice';
 import {
   getProjectPhaseDetailOptions,
   phaseDetailBelongsToPhase,
-  phaseHasDetails,
 } from '@/utils/projectPhaseDetails';
 import { notifyError, notifySuccess } from '@/reducers/notificationSlice';
 import { useGetProjectByIdQuery, usePatchProjectMutation } from '@/api/projectApi';
 import NumericTextField from '@/components/shared/NumericTextField';
-import { validateMaxLength } from '@/utils/validation';
+
 import { Button, ButtonVariant, Dialog, Notification, Option, Select } from 'hds-react';
 import { FC, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Controller, SubmitErrorHandler, useWatch } from 'react-hook-form';
@@ -83,7 +82,7 @@ const MyWorkloadEditDialog: FC<MyWorkloadEditDialogProps> = ({
   const phaseFieldRef = useRef<HTMLDivElement | null>(null);
   const phaseDetailFieldRef = useRef<HTMLDivElement | null>(null);
   const { control, getValues, handleSubmit, setValue, setError, clearErrors } =
-    useMyWorkloadEditForm(project);
+    useMyWorkloadEditForm(project, viewType, phaseDetails);
   const [hiddenValidationIssues, setHiddenValidationIssues] = useState<ProjectValidationIssue[]>(
     [],
   );
@@ -458,7 +457,7 @@ const MyWorkloadEditDialog: FC<MyWorkloadEditDialogProps> = ({
           <Controller
             name="phaseId"
             control={control}
-            rules={{ required: t('myWorkloadView.table.requiredField') }}
+
             render={({ field, fieldState: { error } }) => (
               <div ref={phaseFieldRef}>
                 <Select
@@ -481,12 +480,7 @@ const MyWorkloadEditDialog: FC<MyWorkloadEditDialogProps> = ({
           <Controller
             name="phaseDetailId"
             control={control}
-            rules={{
-              validate: (value) =>
-                phaseHasDetails(phaseDetails, selectedPhaseId) && !value
-                  ? t('validation.required', { field: t('validation.phaseDetail') })
-                  : true,
-            }}
+
             render={({ field, fieldState: { error } }) => (
               <div ref={phaseDetailFieldRef}>
                 <Select
@@ -520,7 +514,6 @@ const MyWorkloadEditDialog: FC<MyWorkloadEditDialogProps> = ({
                   name="planningCostForecast"
                   label="myWorkloadView.table.costEstimate"
                   control={control}
-                  rules={validateMaxLength(10, t)}
                   allowZeroDecimals
                   helperText={t('keur')}
                 />
@@ -546,7 +539,6 @@ const MyWorkloadEditDialog: FC<MyWorkloadEditDialogProps> = ({
                   name="planningWorkQuantity"
                   label="myWorkloadView.table.workQuantity"
                   control={control}
-                  rules={validateMaxLength(10, t)}
                   allowZeroDecimals
                   helperText={t('m2')}
                 />
@@ -565,7 +557,6 @@ const MyWorkloadEditDialog: FC<MyWorkloadEditDialogProps> = ({
                   name="constructionCostForecast"
                   label="myWorkloadView.table.costEstimate"
                   control={control}
-                  rules={validateMaxLength(10, t)}
                   allowZeroDecimals
                   helperText={t('keur')}
                 />
@@ -591,7 +582,6 @@ const MyWorkloadEditDialog: FC<MyWorkloadEditDialogProps> = ({
                   name="constructionWorkQuantity"
                   label="myWorkloadView.table.workQuantity"
                   control={control}
-                  rules={validateMaxLength(10, t)}
                   allowZeroDecimals
                   helperText={t('m2')}
                 />

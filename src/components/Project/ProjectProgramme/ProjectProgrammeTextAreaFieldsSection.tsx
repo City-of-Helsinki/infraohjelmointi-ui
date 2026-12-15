@@ -5,10 +5,7 @@ import { FormSectionTitle } from '@/components/shared';
 import TextAreaField from '@/components/shared/TextAreaField';
 import { useProjectProgrammeTooltip } from '@/hooks/useProjectProgrammeTooltip';
 import type { IProjectProgrammeForm } from '@/interfaces/projectProgrammeInterfaces';
-import {
-  getFieldPropsForProjectProgrammeForm,
-  requiredTrimmedRule,
-} from '@/utils/projectProgrammeUtils';
+import { getFieldPropsForProjectProgrammeForm } from '@/utils/projectProgrammeUtils';
 import { ProjectProgrammeSectionId } from './sections/projectProgrammeSections';
 
 interface IProjectProgrammeTextAreaFieldsSectionProps {
@@ -44,9 +41,7 @@ function ProjectProgrammeTextAreaFieldsSection({
             {...getFieldPropsForProjectProgrammeForm(
               `${section}.${fieldName}` as FieldPath<IProjectProgrammeForm>,
             )}
-            rules={{
-              ...(isRequired ? requiredTrimmedRule(`projectProgrammeForm.${fieldName}`, t) : {}),
-            }}
+            required={isRequired}
             tooltip={tooltip(fieldName)}
           />
         );

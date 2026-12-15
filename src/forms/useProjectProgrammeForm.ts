@@ -1,5 +1,8 @@
-import { useEffect } from 'react';
+import { useEffect, useMemo } from 'react';
 import { useForm } from 'react-hook-form';
+import { yupResolver } from '@hookform/resolvers/yup';
+import * as yup from 'yup';
+import { useTranslation } from 'react-i18next';
 import type {
   IProjectProgrammeBasicInfo,
   IProjectProgrammeForm,
@@ -13,6 +16,9 @@ import type {
 } from '@/interfaces/projectProgrammeInterfaces';
 import { IProject } from '@/interfaces/projectInterfaces';
 import useProjectDistrict from '@/hooks/useProjectDistrict';
+import { ProjectProgrammeSectionId } from '@/components/Project/ProjectProgramme/sections/projectProgrammeSections';
+import { getSectionFields } from '@/components/Project/ProjectProgramme/sections/projectProgrammeSectionFields';
+import { getRequiredFieldNames } from '@/utils/projectProgrammeUtils';
 
 interface IProjectNameAndDistrict {
   name?: string;
@@ -38,6 +44,16 @@ function getTextValue(value?: string | null): string {
 function hasItems<T>(items?: T[] | null): items is T[] {
   return (items?.length ?? 0) > 0;
 }
+
+const BASIC_INFO_MAX_LENGTHS: Partial<Record<keyof IProjectProgrammeBasicInfo, number>> = {
+  projectName: 200,
+  district: 200,
+  projectProgrammeCompiler: 100,
+  personsInvolved: 200,
+  estimatedCosts: 200,
+  inspector: 100,
+  projectSize: 200,
+};
 
 function getLinksValue(
   links?: IProjectProgrammeBasicInfo['links'] | IProjectProgrammeDesignCriteria['links'],
@@ -204,10 +220,94 @@ function getFormValues(
 export default function useProjectProgrammeForm(
   formData?: IProjectProgrammeForm,
   project?: IProject,
+  activeSection?: ProjectProgrammeSectionId,
+  briefProgramme: boolean = true,
 ) {
+  const { t } = useTranslation();
+  const schema = useMemo(() => {
+    const requiredText = (fieldName: string) =>
+      yup
+        .string()
+        .defined()
+        .test(
+          'required',
+          t('validation.required', {
+            field: t(`projectProgrammeForm.${fieldName}`),
+          }),
+          (value) => Boolean(value?.trim()),
+        );
+
+    const linkSchema = yup
+      .array()
+      .of(
+        yup
+          .object({
+            value: yup.string().defined(),
+            description: yup
+              .string()
+              .defined()
+              .test(
+                'link-required-for-description',
+                t('projectProgrammeForm.linkRequiredForDescription'),
+                function (value) {
+                  return !value?.trim() || Boolean(this.parent.value?.trim());
+                },
+              ),
+          })
+          .defined(),
+      )
+      .defined();
+
+    if (!activeSection) {
+      return yup.object({
+        basicInfo: yup.object({ links: linkSchema }).defined(),
+      });
+    }
+
+    const sectionFields = getSectionFields(activeSection, {
+      briefProjectProgramme: briefProgramme,
+    });
+    const requiredFields = getRequiredFieldNames(sectionFields);
+    const fieldShape = Object.fromEntries(
+      sectionFields.map(({ field }) => {
+        const maxLength =
+          activeSection === 'basicInfo'
+            ? BASIC_INFO_MAX_LENGTHS[field as keyof IProjectProgrammeBasicInfo]
+            : undefined;
+        const fieldSchema = requiredFields.includes(field) ? requiredText(field) : yup.string();
+
+        return [
+          field,
+          maxLength === undefined
+            ? fieldSchema
+            : fieldSchema.max(maxLength, t('validation.maxLength', { value: maxLength })),
+        ];
+      }),
+    );
+
+    return yup.object({
+      [activeSection]: yup
+        .object({
+          ...fieldShape,
+          links: linkSchema,
+        })
+        .defined(),
+    });
+  }, [activeSection, briefProgramme, t]);
+
   const formMethods = useForm<IProjectProgrammeForm>({
     defaultValues: getFormValues(),
-    mode: 'onBlur',
+    mode: 'onSubmit',
+    reValidateMode: 'onChange',
+    resolver: yupResolver<IProjectProgrammeForm, yup.AnyObject, IProjectProgrammeForm>(
+      schema as unknown as yup.ObjectSchema<
+        IProjectProgrammeForm,
+        yup.AnyObject,
+        IProjectProgrammeForm,
+        ''
+      >,
+      { strict: true },
+    ),
   });
 
   const { reset } = formMethods;
