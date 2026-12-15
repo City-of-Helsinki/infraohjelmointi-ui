@@ -33,8 +33,8 @@ import {
   setPlanningGroups,
 } from './reducers/groupSlice';
 import { groupApi } from './api/groupApi';
+import { useGetSapCostsQuery, useGetSapCurrentYearCostsQuery } from './api/sapCostsApi';
 import { clearLoading, setLoading } from './reducers/loaderSlice';
-import { getSapCostsThunk, getSapCurrentYearThunk } from './reducers/sapCostSlice';
 import moment from 'moment';
 // The UMD 'moment/locale/fi' registers the locale on a different moment instance under Vite
 import 'moment/dist/locale/fi';
@@ -172,6 +172,11 @@ const App: FC = () => {
 
   const yearNow: number = new Date().getFullYear();
 
+  useGetSapCostsQuery(yearNow, { skip: MAINTENANCE_MODE || !isUserReady });
+  useGetSapCurrentYearCostsQuery(startYear, {
+    skip: MAINTENANCE_MODE || !isUserReady || !startYear,
+  });
+
   useUpdateEvents();
 
   // Initialize states that are used everywhere in the app
@@ -216,10 +221,8 @@ const App: FC = () => {
       if (!isUserOnlyViewer(user)) {
         loadCoordinationData(dispatch, startYear);
       }
-      dispatch(getSapCostsThunk(yearNow));
-      dispatch(getSapCurrentYearThunk(startYear));
     }
-  }, [user, isUserReady, startYear, dispatch, yearNow]);
+  }, [user, isUserReady, startYear, dispatch]);
 
   return (
     <div>

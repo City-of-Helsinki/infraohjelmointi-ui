@@ -55,10 +55,6 @@ describe('PlanningCell', () => {
         startYear: year,
         selectedYears: [],
       },
-      sapCosts: {
-        ...setupStore().getState().sapCosts,
-        currentYearSapGroups: {},
-      },
     });
 
     const dispatchSpy = vi.spyOn(store, 'dispatch');

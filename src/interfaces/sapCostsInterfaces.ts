@@ -24,6 +24,6 @@ export interface ISapCost {
   production_task_commitments: number;
   group_combined_commitments: number;
   group_combined_costs: number;
-  project_id: string;
+  project_id: string | null;
   project_group_id: string;
 }

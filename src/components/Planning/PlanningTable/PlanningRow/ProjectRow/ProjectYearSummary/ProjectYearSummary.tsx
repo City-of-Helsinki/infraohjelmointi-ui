@@ -3,7 +3,7 @@ import { FC, memo, useMemo } from 'react';
 import ProjectYearSummaryTable from './ProjectYearSummaryTable';
 import MonthlyGraphCell from './MonthlyGraphCell';
 import './styles.css';
-import { getProjectSapCurrentYearByYear } from '@/reducers/sapCostSlice';
+import { selectProjectSapCurrentYearByYear } from '@/api/sapCostsApi';
 import { useAppSelector } from '@/hooks/common';
 import { getMonthlyDataList } from '@/hooks/useProjectRow';
 
@@ -22,7 +22,9 @@ const ProjectYearSummary: FC<IProjectYearSummaryProps> = (props) => {
     () => getMonthlyDataList(year, timelineDates),
     [year, timelineDates],
   );
-  const projectSapValuesByYear = useAppSelector(getProjectSapCurrentYearByYear);
+  const projectSapValuesByYear = useAppSelector((state) =>
+    selectProjectSapCurrentYearByYear(state, props.startYear),
+  );
   const sapCurrentYear = projectSapValuesByYear[props.year] ?? {};
   const currentYear = new Date().getFullYear();
   const showYearSummaryTable = useMemo(() => year <= currentYear, [year, currentYear]);

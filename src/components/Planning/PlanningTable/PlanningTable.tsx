@@ -7,12 +7,14 @@ import { useAppSelector } from '@/hooks/common';
 import { selectPlanningMode, selectPlanningRows } from '@/reducers/planningSlice';
 import './styles.css';
 import { HoverTooltip } from './PlanningRow/HoverTooltip';
-import { getProjectSapCosts } from '@/reducers/sapCostSlice';
+import { selectProjectSapCosts } from '@/api/sapCostsApi';
 
 const PlanningTable = () => {
   const rows = useAppSelector(selectPlanningRows);
   const mode = useAppSelector(selectPlanningMode);
-  const projetSapCosts = useAppSelector(getProjectSapCosts);
+  const projectSapCosts = useAppSelector((state) =>
+    selectProjectSapCosts(state, new Date().getFullYear()),
+  );
 
   // Single listener instead of one per project row: deactivate project rows when clicking outside of them
   useEffect(() => {
@@ -38,7 +40,7 @@ const PlanningTable = () => {
           <tbody>
             {/* Rows have a dynamic length, the PlanningRow component renders itself recursively */}
             {rows.map(({ key, ...row }: IPlanningRow) => (
-              <PlanningRow key={key} {...row} sapCosts={projetSapCosts} />
+              <PlanningRow key={key} {...row} sapCosts={projectSapCosts} />
             ))}
           </tbody>
         </table>

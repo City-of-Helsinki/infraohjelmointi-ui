@@ -19,12 +19,13 @@ import { FRESH_FETCH } from '@/api/infraohjelmointiApi';
 import { getProjectDistricts } from '@/reducers/listsSlice';
 import { IProject } from '@/interfaces/projectInterfaces';
 import { getCoordinationViewReportPdfRows } from '@/utils/reportHelpers';
+import { selectStartYear } from '@/reducers/planningSlice';
 import {
   getCoordinatorAndForcedToFrameRows,
   getForcedToFrameDataForReports,
   viewHasProjects,
 } from './common';
-import { getProjectSapCosts, getProjectSapCurrentYear } from '@/reducers/sapCostSlice';
+import { selectProjectSapCosts, selectProjectSapCurrentYearByYear } from '@/api/sapCostsApi';
 import { IProjectSapCost } from '@/interfaces/sapCostsInterfaces';
 import CoordinationViewReportPdfDocument from './PdfReports/CoordinationViewReportPdfDocument';
 
@@ -133,8 +134,13 @@ const DownloadPdfButton: FC<IDownloadPdfButtonProps> = ({
   const dispatch = useAppDispatch();
   const navigate = useNavigate();
   const { t } = useTranslation();
-  const projectSapCosts = useAppSelector(getProjectSapCosts);
-  const projectCurrentYearSapValues = useAppSelector(getProjectSapCurrentYear);
+  const startYear = useAppSelector(selectStartYear);
+  const projectSapCosts = useAppSelector((state) =>
+    selectProjectSapCosts(state, new Date().getFullYear()),
+  );
+  const projectCurrentYearSapValues = useAppSelector(
+    (state) => selectProjectSapCurrentYearByYear(state, startYear)[startYear] ?? {},
+  );
   const documentName = useMemo(() => t(`report.${type}.documentName`), [t, type]);
   const LOADING_PDF_DATA = 'loading-pdf-data';
 

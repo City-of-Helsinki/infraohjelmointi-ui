@@ -19,7 +19,7 @@ import { usePatchCoordinationLocationMutation } from '@/api/locationApi';
 import { selectUser } from '@/reducers/authSlice';
 import { isUserCoordinator } from '@/utils/userRoleHelpers';
 import { formattedNumberToNumber } from '@/utils/calculations';
-import { getGroupSapCurrentYearByYear } from '@/reducers/sapCostSlice';
+import { selectGroupSapCurrentYearByYear } from '@/api/sapCostsApi';
 import { clearLoading, setLoading } from '@/reducers/loaderSlice';
 import {
   updateClass,
@@ -64,7 +64,9 @@ const PlanningCell: FC<IPlanningCellProps> = ({ type, id, cell, name }) => {
   const selectedYears = useAppSelector(selectSelectedYears);
   const startYear = useAppSelector(selectStartYear);
   const forcedToFrame = useAppSelector(selectForcedToFrame);
-  const groupSapByYear = useAppSelector(getGroupSapCurrentYearByYear);
+  const groupSapByYear = useAppSelector((state) =>
+    selectGroupSapCurrentYearByYear(state, startYear),
+  );
   const groupSapCurrentYear = groupSapByYear[year] ?? {};
 
   const { value, onChange, setInputValue } = useNumberInput(displayFrameBudget);
