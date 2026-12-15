@@ -7,7 +7,7 @@ import ConstructionHandoverForm from './ConstructionHandoverForm';
 import { createConstructionHandover, createProject } from '@/mocks/createMocks';
 import { ConstructionHandoverStatus } from '@/interfaces/constructionHandoverInterfaces';
 import { UserRole } from '@/interfaces/userInterfaces';
-import { RootState } from '@/store';
+import { RootState, setupStore } from '@/store';
 
 const mockPatchConstructionHandover = vi.fn();
 const mockTransitionConstructionHandoverStatus = vi.fn();
@@ -146,6 +146,56 @@ describe('ConstructionHandoverForm copy link', () => {
 describe('ConstructionHandoverForm submit', () => {
   beforeEach(() => {
     mockPatchConstructionHandover.mockClear();
+  });
+
+  it('does not show required errors when a field is cleared and blurred before submission', async () => {
+    await act(async () => setupConstructionHandoverForm());
+    const name = screen.getByRole('textbox', { name: /constructionHandoverForm\.name/i });
+    const description = screen.getByRole('textbox', {
+      name: /constructionHandoverForm\.description/i,
+    });
+
+    expect(name).toBeRequired();
+    expect(description).toBeRequired();
+    expect(screen.getByTestId('name')).not.toHaveTextContent('validation.required');
+
+    await act(async () => {
+      fireEvent.change(name, { target: { value: '' } });
+      fireEvent.blur(name);
+    });
+    expect(screen.getByTestId('name')).not.toHaveTextContent('validation.required');
+    expect(screen.getByTestId('description')).not.toHaveTextContent('validation.required');
+  });
+
+  it('saves an incomplete draft without enforcing transition requirements', async () => {
+    mockPatchConstructionHandover.mockReturnValue({ unwrap: () => Promise.resolve() });
+    await act(async () =>
+      setupConstructionHandoverForm({
+        name: '',
+        description: '',
+        constructionStart: null,
+        constructionEnd: null,
+        personPlanning: null,
+        personFinancing: null,
+      }),
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'constructionHandoverForm.saveDraft' }));
+
+    await waitFor(() => {
+      expect(mockPatchConstructionHandover).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            name: '',
+            description: '',
+            constructionStart: null,
+            constructionEnd: null,
+            personPlanning: '',
+            personFinancing: '',
+          }),
+        }),
+      );
+    });
   });
 
   it('submits form and calls patch mutation with mapped payload', async () => {
@@ -445,6 +495,191 @@ describe('ConstructionHandoverForm status transitions', () => {
   beforeEach(() => {
     mockTransitionConstructionHandoverStatus.mockClear();
     mockPatchConstructionHandover.mockClear();
+  });
+
+  it('validates on forward submission, clears corrected errors, and dismisses errors for drafts', async () => {
+    mockPatchConstructionHandover.mockReturnValue({ unwrap: () => Promise.resolve() });
+    await act(async () =>
+      setupConstructionHandoverForm({ status: ConstructionHandoverStatus.SUBMITTED_TO_PROGRAMMER }),
+    );
+    const name = screen.getByRole('textbox', { name: /constructionHandoverForm\.name/i });
+    const submit = screen.getByRole('button', {
+      name: 'constructionHandoverForm.submitToConstruction',
+    });
+    const draft = screen.getByRole('button', { name: 'constructionHandoverForm.saveDraft' });
+
+    await act(async () => {
+      fireEvent.change(name, { target: { value: '' } });
+      fireEvent.blur(name);
+    });
+    expect(screen.getByTestId('name')).not.toHaveTextContent('validation.required');
+
+    fireEvent.click(submit);
+    await waitFor(() =>
+      expect(screen.getByTestId('name')).toHaveTextContent('validation.required'),
+    );
+    expect(mockTransitionConstructionHandoverStatus).not.toHaveBeenCalled();
+
+    fireEvent.change(name, { target: { value: 'Corrected name' } });
+    await waitFor(() =>
+      expect(screen.getByTestId('name')).not.toHaveTextContent('validation.required'),
+    );
+
+    fireEvent.change(name, { target: { value: '' } });
+    await waitFor(() =>
+      expect(screen.getByTestId('name')).toHaveTextContent('validation.required'),
+    );
+    fireEvent.click(draft);
+    await waitFor(() => expect(mockPatchConstructionHandover).toHaveBeenCalled());
+    expect(screen.getByTestId('name')).not.toHaveTextContent('validation.required');
+
+    await act(async () => {
+      fireEvent.change(name, { target: { value: 'Draft name' } });
+      fireEvent.change(name, { target: { value: '' } });
+      fireEvent.blur(name);
+    });
+    expect(screen.getByTestId('name')).not.toHaveTextContent('validation.required');
+
+    fireEvent.click(submit);
+    await waitFor(() =>
+      expect(screen.getByTestId('name')).toHaveTextContent('validation.required'),
+    );
+    expect(mockTransitionConstructionHandoverStatus).not.toHaveBeenCalled();
+  });
+
+  it('retries saving dirty values before transitioning after a draft save fails', async () => {
+    mockPatchConstructionHandover.mockReturnValue({
+      unwrap: () => Promise.reject(new Error('Patch failed')),
+    });
+    await act(async () =>
+      setupConstructionHandoverForm({ status: ConstructionHandoverStatus.SUBMITTED_TO_PROGRAMMER }),
+    );
+
+    fireEvent.change(screen.getByRole('textbox', { name: /constructionHandoverForm\.name/i }), {
+      target: { value: 'Unsaved name' },
+    });
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'constructionHandoverForm.saveDraft' }));
+    });
+    expect(mockPatchConstructionHandover).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      fireEvent.click(
+        screen.getByRole('button', { name: 'constructionHandoverForm.submitToConstruction' }),
+      );
+    });
+    expect(mockPatchConstructionHandover).toHaveBeenCalledTimes(2);
+    expect(mockPatchConstructionHandover).toHaveBeenLastCalledWith(
+      expect.objectContaining({ data: expect.objectContaining({ name: 'Unsaved name' }) }),
+    );
+    expect(mockTransitionConstructionHandoverStatus).not.toHaveBeenCalled();
+  });
+
+  it('shows required errors and blocks a forward transition for an incomplete handover', async () => {
+    await act(async () =>
+      setupConstructionHandoverForm(
+        {
+          status: ConstructionHandoverStatus.DRAFT,
+          name: '',
+          description: '',
+          constructionStart: null,
+          constructionEnd: null,
+          personPlanning: null,
+          personFinancing: null,
+        },
+        {
+          personPlanning: {
+            id: 'person-1',
+            firstName: 'Planner',
+            lastName: 'User',
+            email: 'planner@example.com',
+            title: '',
+            phone: '123456789',
+          },
+        },
+        withMockAuthUserAdGroups([UserRole.PROJECT_MANAGER], { email: 'planner@example.com' }),
+      ),
+    );
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'constructionHandoverForm.submitToProgrammer' }),
+    );
+
+    await waitFor(() => {
+      for (const field of [
+        'name',
+        'description',
+        'constructionStart',
+        'constructionEnd',
+        'personPlanning',
+        'personFinancing',
+      ]) {
+        expect(screen.getByTestId(field)).toHaveTextContent('validation.required');
+      }
+    });
+    expect(
+      screen.getByRole('textbox', { name: /constructionHandoverForm\.constructionStart/i }),
+    ).toHaveAttribute('aria-describedby', 'constructionHandoverForm.constructionStart-error');
+    expect(mockPatchConstructionHandover).not.toHaveBeenCalled();
+    expect(mockTransitionConstructionHandoverStatus).not.toHaveBeenCalled();
+
+    fireEvent.change(screen.getByRole('textbox', { name: /constructionHandoverForm\.name/i }), {
+      target: { value: 'Corrected name' },
+    });
+    await waitFor(() => {
+      expect(screen.getByTestId('name')).not.toHaveTextContent('validation.required');
+    });
+    expect(screen.getByTestId('description')).toHaveTextContent('validation.required');
+  });
+
+  it('clears date and select errors as their values are corrected after submission', async () => {
+    const lists = setupStore().getState().lists;
+    const { user } = await act(async () =>
+      setupConstructionHandoverForm(
+        {
+          status: ConstructionHandoverStatus.SUBMITTED_TO_PROGRAMMER,
+          constructionStart: null,
+          personPlanning: null,
+        },
+        {},
+        withMockAuthUserAdGroups(
+          [UserRole.PLANNER],
+          {},
+          {
+            lists: {
+              ...lists,
+              responsiblePersons: [{ id: 'planner-1', value: 'Planner Example' }],
+            },
+          },
+        ),
+      ),
+    );
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'constructionHandoverForm.submitToConstruction' }),
+    );
+    await waitFor(() => {
+      expect(screen.getByTestId('constructionStart')).toHaveTextContent('validation.required');
+      expect(screen.getByTestId('personPlanning')).toHaveTextContent('validation.required');
+    });
+
+    const startDate = screen.getByRole('textbox', {
+      name: /constructionHandoverForm\.constructionStart/i,
+    });
+    fireEvent.input(startDate, { target: { value: '01.03.2026' } });
+    fireEvent.blur(startDate);
+    await waitFor(() => {
+      expect(screen.getByTestId('constructionStart')).not.toHaveTextContent('validation.required');
+    });
+
+    await user.click(
+      screen.getByRole('combobox', { name: /constructionHandoverForm\.personPlanning/i }),
+    );
+    await user.click(await screen.findByText('option.Planner Example'));
+    await waitFor(() => {
+      expect(screen.getByTestId('personPlanning')).not.toHaveTextContent('validation.required');
+    });
+    expect(mockTransitionConstructionHandoverStatus).not.toHaveBeenCalled();
   });
 
   it('disables form fields when handover status is not draft or submitted to programmer', async () => {
@@ -803,6 +1038,44 @@ describe('ConstructionHandoverForm status transitions', () => {
       expect(mockTransitionConstructionHandoverStatus).not.toHaveBeenCalled();
     });
 
+    it('keeps transition errors when return is cancelled and clears them when confirmed', async () => {
+      await act(async () =>
+        setupConstructionHandoverForm({
+          status: ConstructionHandoverStatus.SUBMITTED_TO_PROGRAMMER,
+        }),
+      );
+
+      const name = screen.getByRole('textbox', { name: /constructionHandoverForm\.name/i });
+      fireEvent.change(name, { target: { value: '' } });
+      fireEvent.click(
+        screen.getByRole('button', { name: 'constructionHandoverForm.submitToConstruction' }),
+      );
+      await waitFor(() => {
+        expect(screen.getByTestId('name')).toHaveTextContent('validation.required');
+      });
+
+      mockIsConfirmed.mockResolvedValueOnce(false);
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: returnButtonName }));
+      });
+      expect(screen.getByTestId('name')).toHaveTextContent('validation.required');
+      expect(mockTransitionConstructionHandoverStatus).not.toHaveBeenCalled();
+
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: returnButtonName }));
+      });
+      expect(screen.getByTestId('name')).not.toHaveTextContent('validation.required');
+      expect(name).toHaveValue('');
+      expect(mockPatchConstructionHandover).toHaveBeenCalledWith(
+        expect.objectContaining({ data: expect.objectContaining({ name: '' }) }),
+      );
+      expect(mockTransitionConstructionHandoverStatus).toHaveBeenCalledWith({
+        id: 'handover-1',
+        to: ConstructionHandoverStatus.DRAFT,
+        from: ConstructionHandoverStatus.SUBMITTED_TO_PROGRAMMER,
+      });
+    });
+
     it('saves unsaved changes before returning handover', async () => {
       await act(async () =>
         setupConstructionHandoverForm({
@@ -998,6 +1271,35 @@ describe('ConstructionHandoverForm attachments and links', () => {
       'new-first.jpg',
       'new-second.png',
     ]);
+  });
+
+  it('keeps selected attachments when a failed transition is followed by a draft save', async () => {
+    mockTransitionConstructionHandoverStatus.mockClear();
+    await act(async () =>
+      setupConstructionHandoverForm({ status: ConstructionHandoverStatus.SUBMITTED_TO_PROGRAMMER }),
+    );
+    const file = new File(['attachment'], 'handover.jpg', { type: 'image/jpeg' });
+
+    fireEvent.change(screen.getByLabelText('attachments.dragAndDrop'), {
+      target: { files: [file] },
+    });
+    fireEvent.change(screen.getByRole('textbox', { name: /constructionHandoverForm\.name/i }), {
+      target: { value: '' },
+    });
+    fireEvent.click(
+      screen.getByRole('button', { name: 'constructionHandoverForm.submitToConstruction' }),
+    );
+    await waitFor(() => {
+      expect(screen.getByTestId('name')).toHaveTextContent('validation.required');
+    });
+    expect(mockPostHandoverAttachment).not.toHaveBeenCalled();
+    expect(mockTransitionConstructionHandoverStatus).not.toHaveBeenCalled();
+
+    await clickSaveDraft();
+    await waitFor(() => expect(mockPostHandoverAttachment).toHaveBeenCalledTimes(1));
+    const { formData } = mockPostHandoverAttachment.mock.calls[0][0] as { formData: FormData };
+    expect(formData.getAll('file')).toEqual([file]);
+    expect(screen.getByTestId('name')).not.toHaveTextContent('validation.required');
   });
 
   it('does not upload attachments when no files are selected', async () => {

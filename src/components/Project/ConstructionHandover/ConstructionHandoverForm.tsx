@@ -103,6 +103,7 @@ function ConstructionHandoverForm({
   const {
     getValues,
     handleSubmit,
+    reset,
     formState: { isDirty },
   } = formMethods;
   const [patchConstructionHandover] = usePatchConstructionHandoverMutation();
@@ -194,6 +195,20 @@ function ConstructionHandoverForm({
     }
   }
 
+  function resetTransitionValidation() {
+    reset(getValues(), {
+      keepValues: true,
+      keepDefaultValues: true,
+      keepDirty: true,
+      keepTouched: true,
+    });
+  }
+
+  function saveDraft() {
+    resetTransitionValidation();
+    return submitForm(getValues());
+  }
+
   async function submitToProgrammer() {
     const error = await submitFormBeforeStatusTransition(formMethods.getValues());
     if (error) {
@@ -227,6 +242,7 @@ function ConstructionHandoverForm({
       return;
     }
 
+    resetTransitionValidation();
     const error = await submitFormBeforeStatusTransition(getValues());
     if (error) {
       return;
@@ -300,7 +316,7 @@ function ConstructionHandoverForm({
             </div>
           )}
           {showSaveDraftButton && (
-            <Button variant={ButtonVariant.Secondary} onClick={() => submitForm(getValues())}>
+            <Button variant={ButtonVariant.Secondary} type="button" onClick={saveDraft}>
               {t('constructionHandoverForm.saveDraft')}
             </Button>
           )}
