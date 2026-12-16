@@ -3,7 +3,6 @@ import { useForm } from 'react-hook-form';
 import { yupResolver } from '@hookform/resolvers/yup';
 import * as yup from 'yup';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useTranslation } from 'react-i18next';
 import useClassOptions from '@/hooks/useClassOptions';
 import useLocationOptions from '@/hooks/useLocationOptions';
 import { IGroup } from '@/interfaces/groupInterfaces';
@@ -23,6 +22,7 @@ import {
   selectProjectSubDivisions,
 } from '@/reducers/listsSlice';
 import { selectProjects } from '@/reducers/planningSlice';
+import { incorrectDistrictMessage, requiredMessage } from '@/utils/yupLocale';
 interface ISelectionState {
   selectedClass: string | undefined;
   selectedLocation: string | undefined;
@@ -118,7 +118,6 @@ const useGroupValues = (projects?: IOption[], id?: string | null) => {
 
 const useGroupForm = (projects?: IOption[], id?: string | null) => {
   const { formValues, group } = useGroupValues(projects, id);
-  const { t } = useTranslation();
 
   const allProjects = useAppSelector(selectProjects);
   const projectSubDivisions = useAppSelector(selectProjectSubDivisions);
@@ -137,30 +136,30 @@ const useGroupForm = (projects?: IOption[], id?: string | null) => {
     () =>
       yup
         .object({
-          name: yup.string().required(t('validation.required', { field: 'Ryhmän nimi' }) ?? ''),
+          name: yup.string().label('groupForm.name').required(),
           masterClass: yup
             .mixed<IOption>()
             .defined()
-            .test('required', t('validation.required', { field: 'Pääluokka' }) ?? '', (option) =>
-              Boolean(option?.value),
-            ),
+            .label('groupForm.masterClass')
+            .test('required', requiredMessage, (option) => Boolean(option?.value)),
           class: yup
             .mixed<IOption>()
             .defined()
-            .test('required', t('validation.required', { field: 'Luokka' }) ?? '', (option) =>
-              Boolean(option?.value),
-            ),
+            .label('groupForm.class')
+            .test('required', requiredMessage, (option) => Boolean(option?.value)),
           subClass: yup
             .mixed<IOption>()
             .defined()
+            .label('groupForm.subClass')
             .test(
               'required',
-              t('validation.required', { field: 'Alaluokka' }) ?? '',
+              requiredMessage,
               (option) => !hasSubClassOptions || Boolean(option?.value),
             ),
           district: yup
             .mixed<IOption>()
             .defined()
+            .label('groupForm.district')
             .test('special-sub-class-district', function (district) {
               const subClass = (this.parent as IGroupForm).subClass;
               const requiresDistrict = ['suurpiiri', 'östersundom'].some((keyword) =>
@@ -173,13 +172,13 @@ const useGroupForm = (projects?: IOption[], id?: string | null) => {
 
               if (!district?.value) {
                 return this.createError({
-                  message: t('validation.required', { field: 'Suurpiiri' }) ?? '',
+                  message: requiredMessage,
                 });
               }
 
               if (!district.label || !subClass.label.includes(district.label)) {
                 return this.createError({
-                  message: t('validation.incorrectLocation', { field: 'suurpiiri' }) ?? '',
+                  message: incorrectDistrictMessage,
                 });
               }
 
@@ -190,7 +189,7 @@ const useGroupForm = (projects?: IOption[], id?: string | null) => {
           projectsForSubmit: yup.array().of(yup.mixed<IOption>().defined()).defined(),
         })
         .required(),
-    [hasSubClassOptions, t],
+    [hasSubClassOptions],
   );
 
   const lowestSelectedLocationLevel = (

@@ -8,6 +8,7 @@ import { createConstructionHandover, createProject } from '@/mocks/createMocks';
 import { ConstructionHandoverStatus } from '@/interfaces/constructionHandoverInterfaces';
 import { UserRole } from '@/interfaces/userInterfaces';
 import { RootState, setupStore } from '@/store';
+import i18n from 'i18next';
 
 const mockPatchConstructionHandover = vi.fn();
 const mockTransitionConstructionHandoverStatus = vi.fn();
@@ -33,6 +34,8 @@ vi.mock('@/hooks/useConfirmDialog', () => ({
 }));
 
 vi.mock('react-i18next', async () => (await import('@/mocks/mockI18next')).default());
+
+beforeAll(() => i18n.init({ lng: 'cimode' }));
 
 vi.mock('hds-react', async () => {
   const actual = await vi.importActual<typeof import('hds-react')>('hds-react');

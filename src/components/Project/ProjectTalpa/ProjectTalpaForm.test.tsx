@@ -17,6 +17,7 @@ import mockTalpaProject from '@/mocks/mockTalpaProject';
 import { saveAs } from 'file-saver';
 import { downloadExcel } from '@/services/talpaServices';
 import type { MockedFunction } from 'vitest';
+import i18n from 'i18next';
 
 vi.mock('file-saver', () => ({
   saveAs: vi.fn(),
@@ -44,6 +45,8 @@ vi.mock('@/api/talpaApi', () => {
 });
 
 vi.mock('react-i18next', async () => (await import('@/mocks/mockI18next')).default());
+
+beforeAll(() => i18n.init({ lng: 'cimode' }));
 
 const downloadExcelMock = downloadExcel as MockedFunction<typeof downloadExcel>;
 const saveAsMock = saveAs as MockedFunction<typeof saveAs>;

@@ -1,4 +1,4 @@
-import { useForm } from 'react-hook-form';
+import { useForm, type Resolver } from 'react-hook-form';
 import { IConstructionHandoverForm } from '@/interfaces/formInterfaces';
 import {
   FinancingRowValues,
@@ -7,12 +7,12 @@ import {
 import { IOption } from '@/interfaces/common';
 import { yupResolver } from '@hookform/resolvers/yup';
 import * as yup from 'yup';
-import { useTranslation } from 'react-i18next';
 import { useMemo } from 'react';
 import { listItemToOption, personToOption } from '@/utils/common';
 import { formatDateToHds } from '@/utils/dates';
 import { formatBudgetEuro } from '@/utils/currencyUtils';
 import { isConstructionHandoverLocked } from '@/components/Project/ConstructionHandover/constructionHandoverUtils';
+import { requiredMessage } from '@/utils/yupLocale';
 
 function useConstructionHandoverFormValues(
   constructionHandover: IConstructionHandover,
@@ -55,18 +55,15 @@ export default function useConstructionHandoverForm(
   canEdit: boolean = !isConstructionHandoverLocked(constructionHandover),
 ) {
   const formValues = useConstructionHandoverFormValues(constructionHandover);
-  const { t } = useTranslation();
   const schema = useMemo(() => {
-    const requiredMessage = (field: string) =>
-      t('validation.required', { field: t(`validation.${field}`) }) ?? '';
-    const requiredText = (field: string) =>
-      yup.string().defined().test('required', requiredMessage(field), Boolean);
+    const requiredText = (field: string) => yup.string().label(`validation.${field}`).required();
     const requiredDate = (field: string) =>
-      yup.string().nullable().defined().test('required', requiredMessage(field), Boolean);
+      yup.string().nullable().label(`validation.${field}`).required();
     const requiredPerson = yup
       .mixed<IOption>()
       .defined()
-      .test('required', requiredMessage('person'), (value) => Boolean(value && value.value !== ''));
+      .label('validation.person')
+      .test('required', requiredMessage, (value) => Boolean(value && value.value !== ''));
 
     return yup.object({
       id: yup.string().optional(),
@@ -89,14 +86,14 @@ export default function useConstructionHandoverForm(
       linkContractBoundaries: yup.string().defined(),
       attachments: yup.array().of(yup.mixed<File>().defined()).nullable().optional(),
     });
-  }, [t]);
+  }, []);
 
   const formMethods = useForm<IConstructionHandoverForm>({
     values: formValues,
     mode: 'onSubmit',
     reValidateMode: 'onChange',
     disabled: !canEdit,
-    resolver: yupResolver(schema, { strict: true }),
+    resolver: yupResolver(schema, { strict: true }) as Resolver<IConstructionHandoverForm>,
   });
 
   return formMethods;

@@ -239,6 +239,7 @@
     "responsiblePerson": "$t(projectTalpaForm.responsiblePerson)",
     "responsiblePersonEmail": "$t(projectTalpaForm.responsiblePersonEmail)",
     "templateProject": "$t(projectTalpaForm.templateProject)",
+    "readiness": "$t(projectTalpaForm.readiness)",
     "address": "$t(projectForm.address)",
     "type": "$t(projectForm.type)",
     "typeQualifier": "$t(projectForm.typeQualifier)",

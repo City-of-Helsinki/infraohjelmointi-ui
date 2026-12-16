@@ -31,9 +31,12 @@ import { mockGetResponseProvider } from '@/utils/mockGetResponseProvider';
 import { routeAxiosConfigCallsToMethodMocks } from '@/utils/routeAxiosConfigCallsToMethodMocks';
 import { mockUser } from '@/mocks/mockUsers';
 import type { Mocked } from 'vitest';
+import i18n from 'i18next';
 
 vi.mock('axios');
 vi.mock('react-i18next', async () => (await import('@/mocks/mockI18next')).default());
+
+beforeAll(() => i18n.init({ lng: 'cimode' }));
 
 const store = setupStore();
 
@@ -251,7 +254,7 @@ describe('GroupDialog', () => {
     expect(await findByRole('combobox', { name: /groupForm.subDivision/i })).toBeInTheDocument();
 
     await user.click(await dialog.findByText(matchExact('groupForm.closeAdvanceFilters')));
-    expect(await dialog.queryByRole('combobox', { name: /groupForm.district/i })).toBeNull();
+    expect(dialog.queryByRole('combobox', { name: /groupForm.district/i })).toBeNull();
     expect(submitButton).toBeEnabled();
     await user.type(
       await findByRole('combobox', { name: /groupForm.searchForProjects/i }),
