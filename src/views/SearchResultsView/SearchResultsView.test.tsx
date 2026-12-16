@@ -211,7 +211,7 @@ describe('SearchResultsView', () => {
     });
 
     it('renders empty button if there are search terms and resets the store if clicked', async () => {
-      const { user, store, findAllByTestId, queryAllByTestId, container } =
+      const { user, store, findAllByTestId, queryAllByTestId, queryByTestId, container } =
         await render(searchActiveState);
 
       expect((await findAllByTestId('search-term')).length).toBe(4);
@@ -225,6 +225,26 @@ describe('SearchResultsView', () => {
       expect(store.getState().search.submittedForm).toStrictEqual(initialSearchForm);
       expect(queryAllByTestId('search-term').length).toBe(0);
       expect(container.querySelector('#empty-all-btn')).toBeNull();
+      expect(queryByTestId('search-result-list')).toBeNull();
+      expect(container.getElementsByClassName('search-result-card').length).toBe(0);
+    });
+
+    it('clears the search results when the last search term is removed', async () => {
+      const { user, findByText, findByTestId, queryByTestId } = await render({
+        ...searchActiveState,
+        search: {
+          ...searchActiveState.search,
+          form: { ...initialSearchForm, withoutHkrId: true },
+          submittedForm: { ...initialSearchForm, withoutHkrId: true },
+          lastSearchParams: 'withoutHkrId=true',
+        },
+      });
+      expect(await findByTestId('search-result-list')).toBeInTheDocument();
+
+      await user.click(await findByText('searchTag.withoutHkrId'));
+
+      expect(queryByTestId('search-result-list')).toBeNull();
+      expect(await findByText('adviceSearchTitle')).toBeInTheDocument();
     });
 
     it('renders all terms and sends a new GET request if a term is removed', async () => {

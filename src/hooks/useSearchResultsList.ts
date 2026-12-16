@@ -80,7 +80,8 @@ const useSearchResultsList = () => {
   const districts = useAppSelector(selectPlanningDistricts);
   const activeSearchRequest = useAppSelector(selectActiveSearchRequest);
   const { data, isLoading } = useGetSearchResultsQuery(activeSearchRequest ?? skipToken);
-  const { results, next, previous, count } = data ?? {
+  // With skipToken RTK Query still returns the last fetched data, so drop it once the search is cleared
+  const { results, next, previous, count } = (activeSearchRequest && data) || {
     results: [],
     next: null,
     previous: null,
