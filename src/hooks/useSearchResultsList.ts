@@ -1,7 +1,9 @@
 import { IClass } from '@/interfaces/classInterfaces';
 import { ISearchResultListItem, ISearchResultPayloadItem } from '@/interfaces/searchInterfaces';
 import { selectAllPlanningClasses } from '@/reducers/classSlice';
-import { selectSearchResults } from '@/reducers/searchSlice';
+import { selectActiveSearchRequest } from '@/reducers/searchSlice';
+import { skipToken } from '@reduxjs/toolkit/query';
+import { useGetSearchResultsQuery } from '@/api/searchApi';
 import { useMemo } from 'react';
 import { useAppSelector } from './common';
 import { ILocation } from '@/interfaces/locationInterfaces';
@@ -76,13 +78,20 @@ const buildSearchResultsList = (
 const useSearchResultsList = () => {
   const classes = useAppSelector(selectAllPlanningClasses);
   const districts = useAppSelector(selectPlanningDistricts);
-  const { results, next, previous, count } = useAppSelector(selectSearchResults);
+  const activeSearchRequest = useAppSelector(selectActiveSearchRequest);
+  const { data, isLoading } = useGetSearchResultsQuery(activeSearchRequest ?? skipToken);
+  const { results, next, previous, count } = data ?? {
+    results: [],
+    next: null,
+    previous: null,
+    count: 0,
+  };
   const searchResultsList = useMemo<Array<ISearchResultListItem>>(
     () => (results ? buildSearchResultsList(results, classes, districts) : []),
     [classes, districts, results],
   );
 
-  return { searchResultsList, next, previous, count };
+  return { searchResultsList, next, previous, count, isLoading };
 };
 
 export default useSearchResultsList;

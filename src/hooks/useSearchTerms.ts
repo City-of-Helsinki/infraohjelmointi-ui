@@ -2,9 +2,11 @@ import { FreeSearchFormObject, IOption } from '@/interfaces/common';
 import { ISearchForm } from '@/interfaces/formInterfaces';
 import {
   clearSearchState,
-  getSearchResultsThunk,
+  selectSearchLimit,
+  selectSearchOrder,
   initialSearchForm,
   selectSubmittedSearchForm,
+  setActiveSearchRequest,
   setLastSearchParams,
   setSubmittedSearchForm,
 } from '@/reducers/searchSlice';
@@ -159,6 +161,8 @@ const useSearchTerms = () => {
   const { t } = useTranslation();
   const dispatch = useAppDispatch();
   const submittedForm = useAppSelector(selectSubmittedSearchForm);
+  const searchLimit = useAppSelector(selectSearchLimit);
+  const searchOrder = useAppSelector(selectSearchOrder);
   const searchTerms = useMemo(() => getSearchTerms(submittedForm, t), [submittedForm, t]);
 
   const deleteTerm = useCallback(
@@ -166,18 +170,16 @@ const useSearchTerms = () => {
       const formAfterDelete = deleteSearchFormValue(submittedForm, term);
       const searchParams = buildSearchParams(formAfterDelete);
       if (searchParams) {
-        try {
-          await dispatch(getSearchResultsThunk({ params: searchParams }));
-          dispatch(setSubmittedSearchForm(formAfterDelete));
-          dispatch(setLastSearchParams(searchParams));
-        } catch (e) {
-          console.log('Error deleting search term: ', e);
-        }
+        dispatch(
+          setActiveSearchRequest({ params: searchParams, limit: searchLimit, order: searchOrder }),
+        );
+        dispatch(setSubmittedSearchForm(formAfterDelete));
+        dispatch(setLastSearchParams(searchParams));
       } else {
         dispatch(clearSearchState());
       }
     },
-    [dispatch, submittedForm],
+    [dispatch, searchLimit, searchOrder, submittedForm],
   );
 
   const deleteAllTerms = useCallback(() => {

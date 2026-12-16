@@ -11,8 +11,10 @@ import MultiSelectField from '../shared/MultiSelectField';
 import CheckboxField from '../shared/CheckboxField';
 import { useOptions } from '@/hooks/useOptions';
 import {
-  getSearchResultsThunk,
   selectOpen,
+  selectSearchLimit,
+  selectSearchOrder,
+  setActiveSearchRequest,
   setLastSearchParams,
   setSearchForm,
   setSubmittedSearchForm,
@@ -26,6 +28,8 @@ const Search = () => {
   const { t } = useTranslation();
   const dispatch = useAppDispatch();
   const open = useAppSelector(selectOpen);
+  const searchLimit = useAppSelector(selectSearchLimit);
+  const searchOrder = useAppSelector(selectSearchOrder);
 
   const navigate = useNavigate();
 
@@ -48,15 +52,13 @@ const Search = () => {
       navigate('/search-results');
       dispatch(toggleSearch());
 
-      try {
-        await dispatch(getSearchResultsThunk({ params: searchParams }));
-        dispatch(setSubmittedSearchForm(form));
-        dispatch(setLastSearchParams(searchParams));
-      } catch (e) {
-        console.log('Error getting search results: ', e);
-      }
+      dispatch(
+        setActiveSearchRequest({ params: searchParams, limit: searchLimit, order: searchOrder }),
+      );
+      dispatch(setSubmittedSearchForm(form));
+      dispatch(setLastSearchParams(searchParams));
     },
-    [dispatch, navigate],
+    [dispatch, navigate, searchLimit, searchOrder],
   );
 
   const handleClose = useCallback(() => {
