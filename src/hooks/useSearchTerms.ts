@@ -166,7 +166,7 @@ const useSearchTerms = () => {
   const searchTerms = useMemo(() => getSearchTerms(submittedForm, t), [submittedForm, t]);
 
   const deleteTerm = useCallback(
-    async (term: ISearchTerm) => {
+    (term: ISearchTerm) => {
       const formAfterDelete = deleteSearchFormValue(submittedForm, term);
       const searchParams = buildSearchParams(formAfterDelete);
       if (searchParams) {

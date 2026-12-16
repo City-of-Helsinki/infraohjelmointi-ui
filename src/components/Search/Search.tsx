@@ -46,7 +46,7 @@ const Search = () => {
   const { districts, divisions, subDivisions } = locationOptions;
 
   const onSubmit = useCallback(
-    async (form: ISearchForm) => {
+    (form: ISearchForm) => {
       const searchParams = buildSearchParams(form);
 
       navigate('/search-results');

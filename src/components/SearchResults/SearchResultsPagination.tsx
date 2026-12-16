@@ -45,7 +45,7 @@ const SearchResultsPagination: FC<ISearchResultsPagination> = ({ next, previous,
   }, [pageCount, searchOrder]);
 
   const handleGetSearchResults = useCallback(
-    async (event: MouseEvent<HTMLAnchorElement> | MouseEvent<HTMLButtonElement>) => {
+    (event: MouseEvent<HTMLAnchorElement> | MouseEvent<HTMLButtonElement>) => {
       event.preventDefault();
       const buttonText = event.currentTarget.textContent;
 
