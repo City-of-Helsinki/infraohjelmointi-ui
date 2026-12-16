@@ -29,6 +29,7 @@ import { selectResponsiblePersonsRaw } from '@/reducers/listsSlice';
 import { usePostalCode } from '@/hooks/usePostalCode';
 import { isValidEmail } from '@/utils/validation';
 import { invalidDateMessage, invalidEmailMessage, requiredMessage } from '@/utils/yupLocale';
+import { requiredOption } from '@/utils/yupValidation';
 
 export const parseTalpaDate = (value: string) =>
   moment(value, ['D.M.YYYY', 'DD.MM.YYYY', 'D.MM.YYYY', 'DD.M.YYYY', moment.ISO_8601], true);
@@ -194,8 +195,6 @@ export default function useTalpaForm(project: IProject | null) {
   const formValues = useTalpaProjectOpeningToFormValues(project);
   const schema = useMemo(() => {
     const requiredText = (field: string) => yup.string().label(`validation.${field}`).required();
-    const requiredOption = (field: string) =>
-      yup.mixed<IOption>().nullable().label(`validation.${field}`).required();
     const requiredDate = (field: string) =>
       yup
         .string()
@@ -213,7 +212,7 @@ export default function useTalpaForm(project: IProject | null) {
       id: yup.string().optional(),
       budgetItemNumber: yup.string().optional(),
       budgetAccount: yup.string().defined(),
-      projectNumberRange: requiredOption('projectNumberRange'),
+      projectNumberRange: requiredOption('validation.projectNumberRange'),
       templateProject: yup
         .mixed<string | IOption>()
         .defined()
@@ -224,8 +223,8 @@ export default function useTalpaForm(project: IProject | null) {
             (typeof value !== 'string' && Boolean(value?.value))
           );
         }),
-      projectType: requiredOption('projectType'),
-      priority: requiredOption('priority'),
+      projectType: requiredOption('validation.projectType'),
+      priority: requiredOption('validation.priority'),
       projectName: requiredText('projectName').max(24),
       projectStart: requiredDate('projectStart'),
       projectEnd: requiredDate('projectEnd'),
@@ -237,12 +236,12 @@ export default function useTalpaForm(project: IProject | null) {
         invalidEmailMessage,
         isValidEmail,
       ),
-      serviceClass: requiredOption('serviceClass'),
-      assetClass: requiredOption('assetClass'),
+      serviceClass: requiredOption('validation.serviceClass'),
+      assetClass: requiredOption('validation.assetClass'),
       profileName: yup.string().defined(),
       holdingTime: yup.mixed<string | number>().nullable().defined(),
       investmentProfile: yup.string().defined(),
-      readiness: requiredOption('readiness'),
+      readiness: requiredOption('validation.readiness'),
       isLocked: yup.boolean().optional(),
     });
   }, []);

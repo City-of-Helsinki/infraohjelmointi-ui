@@ -23,6 +23,7 @@ import {
 } from '@/reducers/listsSlice';
 import { selectProjects } from '@/reducers/planningSlice';
 import { incorrectDistrictMessage, requiredMessage } from '@/utils/yupLocale';
+import { requiredOption } from '@/utils/yupValidation';
 interface ISelectionState {
   selectedClass: string | undefined;
   selectedLocation: string | undefined;
@@ -137,16 +138,8 @@ const useGroupForm = (projects?: IOption[], id?: string | null) => {
       yup
         .object({
           name: yup.string().label('groupForm.name').required(),
-          masterClass: yup
-            .mixed<IOption>()
-            .defined()
-            .label('groupForm.masterClass')
-            .test('required', requiredMessage, (option) => Boolean(option?.value)),
-          class: yup
-            .mixed<IOption>()
-            .defined()
-            .label('groupForm.class')
-            .test('required', requiredMessage, (option) => Boolean(option?.value)),
+          masterClass: requiredOption('groupForm.masterClass'),
+          class: requiredOption('groupForm.class'),
           subClass: yup
             .mixed<IOption>()
             .defined()

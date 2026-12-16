@@ -12,7 +12,7 @@ import { listItemToOption, personToOption } from '@/utils/common';
 import { formatDateToHds } from '@/utils/dates';
 import { formatBudgetEuro } from '@/utils/currencyUtils';
 import { isConstructionHandoverLocked } from '@/components/Project/ConstructionHandover/constructionHandoverUtils';
-import { requiredMessage } from '@/utils/yupLocale';
+import { requiredOption } from '@/utils/yupValidation';
 
 function useConstructionHandoverFormValues(
   constructionHandover: IConstructionHandover,
@@ -59,11 +59,7 @@ export default function useConstructionHandoverForm(
     const requiredText = (field: string) => yup.string().label(`validation.${field}`).required();
     const requiredDate = (field: string) =>
       yup.string().nullable().label(`validation.${field}`).required();
-    const requiredPerson = yup
-      .mixed<IOption>()
-      .defined()
-      .label('validation.person')
-      .test('required', requiredMessage, (value) => Boolean(value && value.value !== ''));
+    const requiredPerson = requiredOption('validation.person');
 
     return yup.object({
       id: yup.string().optional(),
