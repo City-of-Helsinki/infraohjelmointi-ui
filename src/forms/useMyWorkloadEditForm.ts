@@ -82,9 +82,7 @@ const useMyWorkloadEditForm = (
           : yup.string().optional(),
       constructionEnd:
         viewType === 'construction' ? dateField(true, 'constructionEnd') : yup.string().optional(),
-      phaseId: optionalText.test('required', t('myWorkloadView.table.requiredField'), (value) =>
-        Boolean(value),
-      ),
+      phaseId: optionalText.test('required', t('myWorkloadView.table.requiredField'), Boolean),
       phaseDetailId: optionalText.test(
         'required',
         t('validation.required', { field: t('validation.phaseDetail') }),
