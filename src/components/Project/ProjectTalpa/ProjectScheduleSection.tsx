@@ -12,16 +12,11 @@ export default function ProjectScheduleSection() {
       <FormSectionTitle label="projectTalpaForm.projectSchedule" name="projectSchedule" />
       <div className={styles.formRowWithColumns}>
         {/* Projektin aloituspäivämäärä */}
-        <DateField
-          {...getFieldProps('projectStart')}
-          className={`flex-1 ${styles.dateField}`}
-          size="full"
-          required
-        />
+        <DateField {...getFieldProps('projectStart')} className="flex-1" size="full" required />
         {/* Projektin lopetuspäivämäärä */}
         <DateField
           {...getFieldProps('projectEnd')}
-          className={`flex-1 ${styles.dateField}`}
+          className="flex-1"
           size="full"
           helperText={t('projectTalpaForm.projectEndHelpText')}
           required

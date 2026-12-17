@@ -1,18 +1,10 @@
 import * as yup from 'yup';
 import i18n from '@/i18n';
-import { incorrectDistrictMessage } from './yupLocale';
+import './yupLocale';
 
 describe('Yup locale', () => {
   afterEach(async () => {
     await i18n.changeLanguage('fi');
-  });
-
-  it('uses the district translation in lowercase in the location error', async () => {
-    await i18n.changeLanguage('fi');
-
-    expect(incorrectDistrictMessage()).toBe(
-      'Valittu suurpiiri ei voi kuulua valitun alaluokan alle.',
-    );
   });
 
   it('translates required labels and length parameters in Finnish', async () => {

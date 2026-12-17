@@ -15,16 +15,11 @@ export default function ScheduleSection() {
       <div className={styles.formRowWithColumns}>
         <DateField
           {...getFieldProps('constructionStart')}
-          className={`flex-1 ${styles.dateField}`}
+          className="flex-1"
           size="full"
           required
         />
-        <DateField
-          {...getFieldProps('constructionEnd')}
-          className={`flex-1 ${styles.dateField}`}
-          size="full"
-          required
-        />
+        <DateField {...getFieldProps('constructionEnd')} className="flex-1" size="full" required />
       </div>
       <TextAreaField
         {...getFieldProps('otherTimelineNotes')}

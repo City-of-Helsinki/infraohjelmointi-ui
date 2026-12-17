@@ -1,5 +1,6 @@
 import { IGroupForm } from '@/interfaces/formInterfaces';
 import { useForm } from 'react-hook-form';
+import i18n from 'i18next';
 import { yupResolver } from '@hookform/resolvers/yup';
 import * as yup from 'yup';
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -22,7 +23,7 @@ import {
   selectProjectSubDivisions,
 } from '@/reducers/listsSlice';
 import { selectProjects } from '@/reducers/planningSlice';
-import { incorrectDistrictMessage, requiredMessage } from '@/utils/yupLocale';
+import { requiredMessage } from '@/utils/yupLocale';
 import { requiredOption } from '@/utils/yupValidation';
 interface ISelectionState {
   selectedClass: string | undefined;
@@ -171,7 +172,9 @@ const useGroupForm = (projects?: IOption[], id?: string | null) => {
 
               if (!district.label || !subClass.label.includes(district.label)) {
                 return this.createError({
-                  message: incorrectDistrictMessage,
+                  message: i18n.t('validation.incorrectLocation', {
+                    field: i18n.t('validation.district').toLowerCase(),
+                  }),
                 });
               }
 
