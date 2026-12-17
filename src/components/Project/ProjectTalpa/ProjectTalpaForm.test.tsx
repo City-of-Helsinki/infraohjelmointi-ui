@@ -17,6 +17,7 @@ import mockTalpaProject from '@/mocks/mockTalpaProject';
 import { saveAs } from 'file-saver';
 import { downloadExcel } from '@/services/talpaServices';
 import type { MockedFunction } from 'vitest';
+import i18n from 'i18next';
 
 vi.mock('file-saver', () => ({
   saveAs: vi.fn(),
@@ -44,6 +45,8 @@ vi.mock('@/api/talpaApi', () => {
 });
 
 vi.mock('react-i18next', async () => (await import('@/mocks/mockI18next')).default());
+
+beforeAll(() => i18n.init({ lng: 'cimode' }));
 
 const downloadExcelMock = downloadExcel as MockedFunction<typeof downloadExcel>;
 const saveAsMock = saveAs as MockedFunction<typeof saveAs>;
@@ -171,6 +174,16 @@ describe('talpa form', () => {
 
       expect(mapTalpaFormToRequest(formData, 'create', 'project-3').templateProject).toBe('');
     });
+
+    it.each(['1.3.2026', '01.03.2026', '2026-03-01', '2026-03-01T00:00:00Z'])(
+      'maps the supported date format %s consistently',
+      (projectStart) => {
+        const formData = { projectStart } as IProjectTalpaForm;
+        expect(mapTalpaFormToRequest(formData, 'create', 'project-1').projectStartDate).toBe(
+          '2026-03-01',
+        );
+      },
+    );
   });
 
   describe('pre-construction template project', () => {
@@ -250,6 +263,154 @@ describe('talpa form', () => {
       mockPostTalpaProjectOpening.mockReturnValue(resolvedMutation(mockTalpaProject));
     });
 
+    it('blocks invalid email and saves after it is corrected', async () => {
+      const { user } = await render();
+      const email = screen.getByRole('textbox', { name: /responsiblePersonEmail/i });
+
+      await user.clear(email);
+      await user.type(email, 'invalid-email');
+      await user.click(screen.getByRole('button', { name: 'saveInformation' }));
+
+      expect(await screen.findByText('validation.invalidEmail')).toBeInTheDocument();
+      expect(mockPatchTalpaProjectOpening).not.toHaveBeenCalled();
+
+      await user.clear(email);
+      await user.type(email, 'jane@example.com');
+      await user.click(screen.getByRole('button', { name: 'saveInformation' }));
+
+      await waitFor(() => {
+        expect(mockPatchTalpaProjectOpening).toHaveBeenCalledWith(
+          expect.objectContaining({
+            data: expect.objectContaining({ responsiblePersonEmail: 'jane@example.com' }),
+          }),
+        );
+      });
+    });
+
+    it('requires a project name of at most 24 characters', async () => {
+      const { user } = await render();
+      const projectName = screen.getByRole('textbox', { name: /projectName/i });
+      const save = screen.getByRole('button', { name: 'saveInformation' });
+      projectName.scrollIntoView = vi.fn();
+      expect(projectName).toBeRequired();
+      expect(projectName.closest('form')).toHaveAttribute('novalidate');
+
+      await user.clear(projectName);
+      await user.click(save);
+      expect(await screen.findByText('validation.required')).toBeInTheDocument();
+      expect(screen.getByTestId('projectName').querySelector('[class*="invalid"]')).not.toBeNull();
+      expect(projectName.scrollIntoView).toHaveBeenCalled();
+      expect(mockPatchTalpaProjectOpening).not.toHaveBeenCalled();
+
+      await user.type(projectName, 'x'.repeat(25));
+      await user.click(save);
+      expect(await screen.findByText('validation.maxLength')).toBeInTheDocument();
+      expect(mockPatchTalpaProjectOpening).not.toHaveBeenCalled();
+
+      await user.clear(projectName);
+      await user.type(projectName, 'x'.repeat(24));
+      await user.click(save);
+      await waitFor(() => expect(mockPatchTalpaProjectOpening).toHaveBeenCalled());
+    });
+
+    it('shows an inline required error for an empty select', async () => {
+      const { user } = await render({ assetClass: null });
+
+      await user.click(screen.getByRole('button', { name: 'saveInformation' }));
+
+      await waitFor(() => {
+        expect(screen.getByTestId('assetClass')).toHaveTextContent('validation.required');
+      });
+      expect(screen.getByTestId('assetClass').querySelector('[class*="invalid"]')).not.toBeNull();
+      expect(mockPatchTalpaProjectOpening).not.toHaveBeenCalled();
+    });
+
+    it('shows an inline required error when a date is cleared', async () => {
+      const { user } = await render();
+      const projectStart = screen.getByRole('textbox', { name: /projectStart/i });
+
+      fireEvent.input(projectStart, { target: { value: '' } });
+      fireEvent.blur(projectStart);
+      await user.click(screen.getByRole('button', { name: 'saveInformation' }));
+
+      await waitFor(() => {
+        expect(screen.getByTestId('projectStart')).toHaveTextContent('validation.required');
+      });
+      expect(projectStart).toHaveAttribute(
+        'aria-describedby',
+        'projectTalpaForm.projectStart-error',
+      );
+      expect(mockPatchTalpaProjectOpening).not.toHaveBeenCalled();
+    });
+
+    it('does not save a malformed date', async () => {
+      const { user } = await render();
+      const projectStart = screen.getByRole('textbox', { name: /projectStart/i });
+
+      fireEvent.input(projectStart, { target: { value: '32.13.2026' } });
+      fireEvent.blur(projectStart);
+      await user.click(screen.getByRole('button', { name: 'saveInformation' }));
+
+      expect(await screen.findByText('validation.invalidDate')).toBeInTheDocument();
+      expect(mockPatchTalpaProjectOpening).not.toHaveBeenCalled();
+
+      fireEvent.input(projectStart, { target: { value: '01.03.2026' } });
+      fireEvent.blur(projectStart);
+      await user.click(screen.getByRole('button', { name: 'saveInformation' }));
+
+      await waitFor(() => {
+        expect(mockPatchTalpaProjectOpening).toHaveBeenCalledWith(
+          expect.objectContaining({
+            data: expect.objectContaining({ projectStartDate: '2026-03-01' }),
+          }),
+        );
+      });
+      expect(screen.queryByText('validation.invalidDate')).not.toBeInTheDocument();
+      expect(projectStart).not.toHaveAttribute('aria-describedby');
+    });
+
+    it('requires a template project for pre-construction', async () => {
+      const { user } = await render({
+        templateProject: '',
+        projectNumberRange: {
+          ...mockTalpaProject.projectNumberRange,
+          projectTypePrefix: BudgetItemNumber.PreConstruction,
+        },
+      });
+
+      await user.click(screen.getByRole('button', { name: 'saveInformation' }));
+
+      await waitFor(() => {
+        expect(screen.getByTestId('templateProject')).toHaveTextContent('validation.required');
+      });
+      expect(mockPatchTalpaProjectOpening).not.toHaveBeenCalled();
+    });
+
+    it('validates the template project after switching to pre-construction', async () => {
+      const { user } = await render();
+
+      await user.click(screen.getByRole('radio', { name: /preConstruction/i }));
+      expect(screen.getByTestId('templateProject')).not.toHaveTextContent('validation.required');
+
+      await user.click(screen.getByRole('button', { name: 'saveInformation' }));
+      await waitFor(() => {
+        expect(screen.getByTestId('templateProject')).toHaveTextContent('validation.required');
+      });
+      expect(mockPatchTalpaProjectOpening).not.toHaveBeenCalled();
+    });
+
+    it('does not require a template project for infra investment', async () => {
+      const { user } = await render({ templateProject: '' });
+
+      await user.click(screen.getByRole('button', { name: 'saveInformation' }));
+
+      await waitFor(() => {
+        expect(mockPatchTalpaProjectOpening).toHaveBeenCalledWith(
+          expect.objectContaining({ data: expect.objectContaining({ templateProject: '' }) }),
+        );
+      });
+    });
+
     it('downloads talpa excel after updating an existing talpa project', async () => {
       const excelBlob = new Blob(['excel-content']);
       downloadExcelMock.mockResolvedValueOnce({ blob: excelBlob, fileName: 'talpa.xlsx' });
@@ -269,6 +430,23 @@ describe('talpa form', () => {
 
       await user.click(projectStart);
       fireEvent.input(projectStart, { target: { value: '01.03.2026' } });
+      await user.click(screen.getByRole('button', { name: 'saveInformation' }));
+
+      await waitFor(() => {
+        expect(mockPatchTalpaProjectOpening).toHaveBeenCalledWith(
+          expect.objectContaining({
+            data: expect.objectContaining({ projectStartDate: '2026-03-01' }),
+          }),
+        );
+      });
+    });
+
+    it('saves a short Finnish date with the correct day and month', async () => {
+      const { user } = await render();
+      const projectStart = screen.getByRole('textbox', { name: /projectStart/i });
+
+      fireEvent.input(projectStart, { target: { value: '1.3.2026' } });
+      fireEvent.blur(projectStart);
       await user.click(screen.getByRole('button', { name: 'saveInformation' }));
 
       await waitFor(() => {

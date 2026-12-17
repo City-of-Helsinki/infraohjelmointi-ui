@@ -4,7 +4,6 @@ import TextAreaField from '@/components/shared/TextAreaField';
 import { Tooltip } from 'hds-react';
 import { getFieldProps } from './ConstructionHandoverForm';
 import { useTranslation } from 'react-i18next';
-import { validateRequired } from '@/utils/validation';
 import { useFormContext } from 'react-hook-form';
 import { IConstructionHandoverForm } from '@/interfaces/formInterfaces';
 import useConstructionProcurementMethod from '@/hooks/useConstructionProcurementMethod';
@@ -32,14 +31,10 @@ function NameAndDescriptionSection({
         name="nameAndDescription"
         label="constructionHandoverForm.nameAndDescription"
       />
-      <TextField
-        {...getFieldProps('name')}
-        size="full"
-        rules={{ ...validateRequired('name', t) }}
-      />
+      <TextField {...getFieldProps('name')} size="full" required />
       <TextAreaField
         {...getFieldProps('description')}
-        rules={{ ...validateRequired('description', t) }}
+        required
         tooltip={<Tooltip>{t('constructionHandoverForm.descriptionTooltip')}</Tooltip>}
       />
       {shouldShowProcurementMethod && (

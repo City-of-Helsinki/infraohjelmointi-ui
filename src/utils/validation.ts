@@ -48,10 +48,12 @@ export const validateMaxNumber = (max: number, t: TFunction<'translation'>) => (
 
 const emailRegex = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/;
 
+export const isValidEmail = (value: string | null | undefined) => !value || emailRegex.test(value);
+
 export const validateEmail = (t: TFunction<'translation'>) => ({
   validate: {
     isEmail: (value: string | null | undefined) =>
-      !value || emailRegex.test(value) ? true : t('validation.invalidEmail'),
+      isValidEmail(value) ? true : t('validation.invalidEmail'),
   },
 });
 

@@ -1,4 +1,4 @@
-import { renderHook } from '@testing-library/react';
+import { act, renderHook } from '@testing-library/react';
 import useTalpaForm from './useTalpaForm';
 import { BudgetItemNumber } from '@/components/Project/ProjectTalpa/budgetItemNumber';
 import { ITalpaProjectOpening, TalpaReadiness } from '@/interfaces/talpaInterfaces';
@@ -47,6 +47,30 @@ describe('useTalpaForm', () => {
     mockUseGetTalpaProjectOpeningByProjectQuery.mockImplementation(() => ({
       data: mockTalpaProjectData,
     }));
+  });
+
+  it.each([
+    'projectNumberRange',
+    'projectType',
+    'priority',
+    'serviceClass',
+    'assetClass',
+    'readiness',
+  ] as const)('requires a non-empty selection for %s', async (field) => {
+    mockUseAppSelector.mockReturnValue([]);
+    const { result } = renderHook(() => useTalpaForm(null));
+
+    await act(async () => {
+      result.current.setValue(field, { label: '', value: '' });
+      await result.current.trigger(field);
+    });
+    expect(result.current.getFieldState(field).error).toBeDefined();
+
+    await act(async () => {
+      result.current.setValue(field, { label: 'Selected', value: 'selected' });
+      await result.current.trigger(field);
+    });
+    expect(result.current.getFieldState(field).error).toBeUndefined();
   });
 
   it('returns default form values when no talpa project data is loaded', () => {

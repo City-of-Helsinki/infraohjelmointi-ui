@@ -1,5 +1,6 @@
-import useTalpaForm from '@/forms/useTalpaForm';
-import { FieldPath, FormProvider } from 'react-hook-form';
+import useTalpaForm, { parseTalpaDate } from '@/forms/useTalpaForm';
+import { FieldPath, FormProvider, SubmitErrorHandler } from 'react-hook-form';
+import { useCallback, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import ProjectIdentifiersSection from './ProjectIdentifiersSection';
 import ProjectBudgetItemSection from './ProjectBudgetItemSection';
@@ -9,7 +10,6 @@ import { IProjectTalpaForm } from '@/interfaces/formInterfaces';
 import ProjectScheduleSection from './ProjectScheduleSection';
 import ProjectContactsSection from './ProjectContactsSection';
 import ProjectClassesSection from './ProjectClasses';
-import moment from 'moment';
 import {
   ITalpaProjectOpeningRequest,
   TalpaPriority,
@@ -23,6 +23,11 @@ import {
 import { downloadExcel } from '@/services/talpaServices';
 import { saveAs } from 'file-saver';
 import { IProject } from '@/interfaces/projectInterfaces';
+import {
+  collectErrorElements,
+  collectErrorFieldNames,
+  scrollToFirstField,
+} from '@/utils/formErrorHelpers';
 
 export function getFieldProps(name: FieldPath<IProjectTalpaForm>) {
   return {
@@ -36,13 +41,8 @@ const formatDate = (date?: string | null) => {
     return null;
   }
 
-  const parsedFinnish = moment(date, 'DD.MM.YYYY', true);
-  if (parsedFinnish.isValid()) {
-    return parsedFinnish.format('YYYY-MM-DD');
-  }
-
-  const parsedFallback = moment(date);
-  return parsedFallback.isValid() ? parsedFallback.format('YYYY-MM-DD') : null;
+  const parsed = parseTalpaDate(date);
+  return parsed.isValid() ? parsed.format('YYYY-MM-DD') : null;
 };
 
 export function mapTalpaFormToRequest(
@@ -97,6 +97,7 @@ function blurFocusedField() {
 
 export default function ProjectTalpaForm({ project }: Readonly<IProjectTalpaFormProps>) {
   const { t } = useTranslation();
+  const formRef = useRef<HTMLFormElement>(null);
   const [postTalpaProjectOpening] = usePostTalpaProjectOpeningMutation();
   const [patchTalpaProjectOpening] = usePatchTalpaProjectOpeningMutation();
   const formMethods = useTalpaForm(project);
@@ -135,9 +136,22 @@ export default function ProjectTalpaForm({ project }: Readonly<IProjectTalpaForm
     }
   }
 
+  const onFormInvalid = useCallback<SubmitErrorHandler<IProjectTalpaForm>>((errors) => {
+    scrollToFirstField(
+      formRef.current,
+      collectErrorElements(errors),
+      collectErrorFieldNames(errors),
+    );
+  }, []);
+
   return (
     <FormProvider {...formMethods}>
-      <form className="project-form max-w-xl" onSubmit={handleSubmit(submitForm)}>
+      <form
+        ref={formRef}
+        className="project-form max-w-xl"
+        onSubmit={(event) => handleSubmit(submitForm, onFormInvalid)(event)}
+        noValidate
+      >
         {talpaProjectLocked && (
           <Notification label={t('projectTalpaForm.projectSentLabel')} className="mb-8">
             {t('projectTalpaForm.projectSentText')}

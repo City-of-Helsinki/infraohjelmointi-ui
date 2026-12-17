@@ -2,7 +2,6 @@ import { useTranslation } from 'react-i18next';
 import { FormSectionTitle } from '@/components/shared';
 import DateField from '@/components/shared/DateField';
 import { getFieldProps } from './ConstructionHandoverForm';
-import { validateRequired } from '@/utils/validation';
 import TextAreaField from '@/components/shared/TextAreaField';
 import { Tooltip } from 'hds-react';
 import styles from '../ProjectTalpa/styles.module.css';
@@ -18,14 +17,9 @@ export default function ScheduleSection() {
           {...getFieldProps('constructionStart')}
           className="flex-1"
           size="full"
-          rules={{ ...validateRequired('startLatest', t) }}
+          required
         />
-        <DateField
-          {...getFieldProps('constructionEnd')}
-          className="flex-1"
-          size="full"
-          rules={{ ...validateRequired('endLatest', t) }}
-        />
+        <DateField {...getFieldProps('constructionEnd')} className="flex-1" size="full" required />
       </div>
       <TextAreaField
         {...getFieldProps('otherTimelineNotes')}

@@ -1,7 +1,22 @@
 import { TFunction } from 'i18next';
-import { validateNumericString } from './validation';
+import { isValidEmail, validateEmail, validateNumericString } from './validation';
 
 const t = ((key: string) => key) as unknown as TFunction<'translation'>;
+
+describe('email validation', () => {
+  it.each([
+    ['', true],
+    [null, true],
+    ['jane@example.com', true],
+    ['jane+work@example.co.uk', true],
+    ['invalid-email', false],
+    ['jane@example', false],
+    [' jane@example.com', false],
+  ])('validates %s consistently', (value, valid) => {
+    expect(isValidEmail(value)).toBe(valid);
+    expect(validateEmail(t).validate.isEmail(value)).toBe(valid ? true : 'validation.invalidEmail');
+  });
+});
 
 describe('validateNumericString', () => {
   const { pattern } = validateNumericString(t);

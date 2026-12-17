@@ -1,7 +1,6 @@
 import { FormSectionTitle, SelectField, TextField } from '@/components/shared';
 import { getFieldProps } from './ProjectTalpaForm';
 import { useTranslation } from 'react-i18next';
-import { validateMaxLength, validateRequired, validateRequiredSelect } from '@/utils/validation';
 import { useFormContext } from 'react-hook-form';
 import { BudgetItemNumber } from './budgetItemNumber';
 import { useGetTalpaProjectRangesQuery, useGetTalpaProjectTypesQuery } from '@/api/talpaApi';
@@ -143,7 +142,7 @@ export default function ProjectIdentifiersSection() {
         {...getFieldProps('projectNumberRange')}
         groups={projectRangeGroups}
         filter={defaultFilter}
-        rules={{ ...validateRequired('projectNumberRange', t) }}
+        required
         size="full"
         placeholder={t('projectTalpaForm.projectNumberRangePlaceholder')}
       />
@@ -156,7 +155,6 @@ export default function ProjectIdentifiersSection() {
           options={preConstructionTemplateProjectOptions}
           shouldTranslate={false}
           required
-          rules={{ ...validateRequiredSelect('templateProject', t) }}
           size="full"
         />
       )}
@@ -165,7 +163,7 @@ export default function ProjectIdentifiersSection() {
         {...getFieldProps('projectType')}
         groups={projectTypeGroups}
         filter={defaultFilter}
-        rules={{ ...validateRequired('projectType', t) }}
+        required
         size="full"
         placeholder={t('projectTalpaForm.projectTypePlaceholder')}
       />
@@ -174,17 +172,14 @@ export default function ProjectIdentifiersSection() {
         {...getFieldProps('priority')}
         groups={priorityGroups}
         filter={defaultFilter}
-        rules={{ ...validateRequired('priority', t) }}
+        required
         size="full"
         placeholder={t('projectTalpaForm.priorityPlaceholder')}
       />
       {/* SAP-nimi */}
       <TextField
         {...getFieldProps('projectName')}
-        rules={{
-          ...validateRequired('projectName', t),
-          ...validateMaxLength(24, t),
-        }}
+        required
         size="full"
         placeholder={t('projectTalpaForm.projectNamePlaceholder')}
         helperText={t('projectTalpaForm.projectNameHelpText')}

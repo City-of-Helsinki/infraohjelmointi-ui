@@ -22,13 +22,14 @@ const TextAreaField: FC<ITextAreaFieldProps> = ({
   label,
   control,
   rules,
+  required,
   readOnly,
   hideLabel,
   size,
   disabled,
   tooltip,
 }) => {
-  const required = rules?.required ? true : false;
+  const isRequired = required ?? !!rules?.required;
   const { t } = useTranslation();
 
   return (
@@ -52,7 +53,7 @@ const TextAreaField: FC<ITextAreaFieldProps> = ({
             hideLabel={hideLabel}
             id={label}
             readOnly={readOnly}
-            required={required}
+            required={isRequired}
             invalid={error ? true : false}
             errorText={error?.message}
             style={{ paddingTop: hideLabel ? '1.745rem' : '0' }}

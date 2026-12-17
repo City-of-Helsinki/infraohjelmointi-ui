@@ -1,5 +1,9 @@
-import { useForm, useWatch } from 'react-hook-form';
+import { useForm, useWatch, type Resolver } from 'react-hook-form';
 import { IProjectTalpaForm } from '@/interfaces/formInterfaces';
+import { IOption } from '@/interfaces/common';
+import { yupResolver } from '@hookform/resolvers/yup';
+import * as yup from 'yup';
+import moment from 'moment';
 import {
   ITalpaAssetClass,
   ITalpaProjectRange,
@@ -10,7 +14,7 @@ import {
 import { BudgetItemNumber } from '@/components/Project/ProjectTalpa/budgetItemNumber';
 import { useAppSelector } from '@/hooks/common';
 import { selectPlanningClasses, selectPlanningSubClasses } from '@/reducers/classSlice';
-import { useEffect } from 'react';
+import { useEffect, useMemo } from 'react';
 import { skipToken } from '@reduxjs/toolkit/query';
 import {
   infraInvestmentTemplateProject,
@@ -23,6 +27,12 @@ import { IProject } from '@/interfaces/projectInterfaces';
 import { TalpaProfileName } from '@/components/Project/ProjectTalpa/profileName';
 import { selectResponsiblePersonsRaw } from '@/reducers/listsSlice';
 import { usePostalCode } from '@/hooks/usePostalCode';
+import { isValidEmail } from '@/utils/validation';
+import { invalidDateMessage, invalidEmailMessage, requiredMessage } from '@/utils/yupLocale';
+import { requiredOption } from '@/utils/yupValidation';
+
+export const parseTalpaDate = (value: string) =>
+  moment(value, ['D.M.YYYY', 'DD.MM.YYYY', 'D.MM.YYYY', 'DD.M.YYYY', moment.ISO_8601], true);
 
 const buildProjectRangeOption = (
   projectRange: ITalpaProjectRange | null,
@@ -183,9 +193,62 @@ const useTalpaProjectOpeningToFormValues = (project: IProject | null): IProjectT
 
 export default function useTalpaForm(project: IProject | null) {
   const formValues = useTalpaProjectOpeningToFormValues(project);
+  const schema = useMemo(() => {
+    const requiredText = (field: string) => yup.string().label(`validation.${field}`).required();
+    const requiredDate = (field: string) =>
+      yup
+        .string()
+        .nullable()
+        .defined()
+        .label(`validation.${field}`)
+        .test('required', requiredMessage, Boolean)
+        .test(
+          'valid-date',
+          invalidDateMessage,
+          (value) => !value || parseTalpaDate(value).isValid(),
+        );
+
+    return yup.object({
+      id: yup.string().optional(),
+      budgetItemNumber: yup.string().optional(),
+      budgetAccount: yup.string().defined(),
+      projectNumberRange: requiredOption('validation.projectNumberRange'),
+      templateProject: yup
+        .mixed<string | IOption>()
+        .defined()
+        .label('validation.templateProject')
+        .test('required', requiredMessage, function (value) {
+          return (
+            this.parent.budgetItemNumber === BudgetItemNumber.InfraInvestment ||
+            (typeof value !== 'string' && Boolean(value?.value))
+          );
+        }),
+      projectType: requiredOption('validation.projectType'),
+      priority: requiredOption('validation.priority'),
+      projectName: requiredText('projectName').max(24),
+      projectStart: requiredDate('projectStart'),
+      projectEnd: requiredDate('projectEnd'),
+      streetAddress: requiredText('streetAddress'),
+      postalCode: requiredText('postalCode'),
+      responsiblePerson: requiredText('responsiblePerson'),
+      responsiblePersonEmail: requiredText('responsiblePersonEmail').test(
+        'email',
+        invalidEmailMessage,
+        isValidEmail,
+      ),
+      serviceClass: requiredOption('validation.serviceClass'),
+      assetClass: requiredOption('validation.assetClass'),
+      profileName: yup.string().defined(),
+      holdingTime: yup.mixed<string | number>().nullable().defined(),
+      investmentProfile: yup.string().defined(),
+      readiness: requiredOption('validation.readiness'),
+      isLocked: yup.boolean().optional(),
+    });
+  }, []);
 
   const formMethods = useForm<IProjectTalpaForm>({
     values: formValues,
+    resolver: yupResolver(schema, { strict: true }) as Resolver<IProjectTalpaForm>,
     // Talpa data, classes, the responsible person list and the postal code all resolve
     // asynchronously, and every one of them makes react-hook-form re-apply `values`.
     // Without this, fields the user has already filled in are silently wiped.

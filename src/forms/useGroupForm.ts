@@ -1,7 +1,8 @@
 import { IGroupForm } from '@/interfaces/formInterfaces';
-
 import { useForm } from 'react-hook-form';
-
+import i18n from 'i18next';
+import { yupResolver } from '@hookform/resolvers/yup';
+import * as yup from 'yup';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import useClassOptions from '@/hooks/useClassOptions';
 import useLocationOptions from '@/hooks/useLocationOptions';
@@ -22,6 +23,8 @@ import {
   selectProjectSubDivisions,
 } from '@/reducers/listsSlice';
 import { selectProjects } from '@/reducers/planningSlice';
+import { requiredMessage } from '@/utils/yupLocale';
+import { requiredOption } from '@/utils/yupValidation';
 interface ISelectionState {
   selectedClass: string | undefined;
   selectedLocation: string | undefined;
@@ -130,6 +133,60 @@ const useGroupForm = (projects?: IOption[], id?: string | null) => {
   const { selectedClass, selectedLocation } = selections;
   const classOptions = useClassOptions(selectedClass);
   const locationOptions = useLocationOptions(selectedLocation);
+  const hasSubClassOptions = classOptions.subClasses.length > 0;
+  const validationSchema = useMemo(
+    () =>
+      yup
+        .object({
+          name: yup.string().label('groupForm.name').required(),
+          masterClass: requiredOption('groupForm.masterClass'),
+          class: requiredOption('groupForm.class'),
+          subClass: yup
+            .mixed<IOption>()
+            .defined()
+            .label('groupForm.subClass')
+            .test(
+              'required',
+              requiredMessage,
+              (option) => !hasSubClassOptions || Boolean(option?.value),
+            ),
+          district: yup
+            .mixed<IOption>()
+            .defined()
+            .label('groupForm.district')
+            .test('special-sub-class-district', function (district) {
+              const subClass = (this.parent as IGroupForm).subClass;
+              const requiresDistrict = ['suurpiiri', 'östersundom'].some((keyword) =>
+                subClass.label.includes(keyword),
+              );
+
+              if (!requiresDistrict) {
+                return true;
+              }
+
+              if (!district?.value) {
+                return this.createError({
+                  message: requiredMessage,
+                });
+              }
+
+              if (!district.label || !subClass.label.includes(district.label)) {
+                return this.createError({
+                  message: i18n.t('validation.incorrectLocation', {
+                    field: i18n.t('validation.district').toLowerCase(),
+                  }),
+                });
+              }
+
+              return true;
+            }),
+          division: yup.mixed<IOption>().defined(),
+          subDivision: yup.mixed<IOption>().defined(),
+          projectsForSubmit: yup.array().of(yup.mixed<IOption>().defined()).defined(),
+        })
+        .required(),
+    [hasSubClassOptions],
+  );
 
   const lowestSelectedLocationLevel = (
     divisionValue: string | undefined,
@@ -218,6 +275,7 @@ const useGroupForm = (projects?: IOption[], id?: string | null) => {
   const formMethods = useForm<IGroupForm>({
     defaultValues: useMemo(() => formValues, [formValues]),
     mode: 'onSubmit',
+    resolver: yupResolver(validationSchema),
   });
   useEffect(() => {
     setSelections((current) => ({
@@ -226,7 +284,19 @@ const useGroupForm = (projects?: IOption[], id?: string | null) => {
       selectedLocation: formValues.division.value || formValues.district.value,
     }));
   }, [formValues.subClass.value, formValues.division.value, formValues.district.value]);
-  const { watch, setValue, reset } = formMethods;
+  const {
+    watch,
+    setValue,
+    reset,
+    trigger,
+    formState: { submitCount },
+  } = formMethods;
+
+  useEffect(() => {
+    if (submitCount > 0) {
+      trigger('subClass');
+    }
+  }, [hasSubClassOptions, submitCount, trigger]);
 
   useEffect(() => {
     if (group) {
