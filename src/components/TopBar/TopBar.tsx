@@ -57,14 +57,13 @@ const TopBar: FC = () => {
             menuButtonLabel={String(t('nav.menu'))}
             onMenuClick={(e) => e.stopPropagation()}
           >
-            <ActionBarItem
-              label={String(t('nav.search'))}
-              icon={<IconSearch />}
-              id="action-bar-search"
-              onClick={handleOpenSearch}
-              className="search-button"
-              data-testid="search-projects"
-            />
+            <div id="action-bar-search" className="search-button" data-testid="search-projects">
+              <ActionBarButton
+                label={String(t('nav.search'))}
+                icon={<IconSearch />}
+                onClick={handleOpenSearch}
+              />
+            </div>
             {!user ? (
               <ActionBarButton label={String(t('nav.login'))} icon={<IconSignin />} />
             ) : (

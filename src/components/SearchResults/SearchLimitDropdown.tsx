@@ -2,9 +2,10 @@ import { useAppDispatch, useAppSelector } from '@/hooks/common';
 import { IOption } from '@/interfaces/common';
 import { SearchLimit } from '@/interfaces/searchInterfaces';
 import {
-  getSearchResultsThunk,
+  setActiveSearchRequest,
   selectLastSearchParams,
   selectSearchLimit,
+  selectSearchOrder,
   setSearchLimit,
 } from '@/reducers/searchSlice';
 import { Option, Select } from 'hds-react';
@@ -19,6 +20,7 @@ const SearchLimitDropdown: FC<ISearchLimitDropdownProps> = ({ resultLength }) =>
   const { t } = useTranslation();
   const dispatch = useAppDispatch();
   const searchLimit = useAppSelector(selectSearchLimit);
+  const searchOrder = useAppSelector(selectSearchOrder);
   const lastSearchParams = useAppSelector(selectLastSearchParams);
 
   const limits: Array<IOption> = [
@@ -29,10 +31,11 @@ const SearchLimitDropdown: FC<ISearchLimitDropdownProps> = ({ resultLength }) =>
 
   const handleLimitChange = useCallback(
     (_: Option[], clickedOption: Option) => {
-      dispatch(setSearchLimit(clickedOption.value as SearchLimit));
-      dispatch(getSearchResultsThunk({ params: lastSearchParams }));
+      const limit = clickedOption.value as SearchLimit;
+      dispatch(setSearchLimit(limit));
+      dispatch(setActiveSearchRequest({ params: lastSearchParams, limit, order: searchOrder }));
     },
-    [dispatch, lastSearchParams],
+    [dispatch, lastSearchParams, searchOrder],
   );
 
   const selectedLimit = limits[limits.findIndex((limit) => limit.value === searchLimit)].value;

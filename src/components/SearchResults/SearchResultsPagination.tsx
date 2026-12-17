@@ -1,6 +1,6 @@
 import { useAppDispatch, useAppSelector } from '@/hooks/common';
 import {
-  getSearchResultsThunk,
+  setActiveSearchRequest,
   selectLastSearchParams,
   selectSearchLimit,
   selectSearchOrder,
@@ -45,42 +45,47 @@ const SearchResultsPagination: FC<ISearchResultsPagination> = ({ next, previous,
   }, [pageCount, searchOrder]);
 
   const handleGetSearchResults = useCallback(
-    async (event: MouseEvent<HTMLAnchorElement> | MouseEvent<HTMLButtonElement>) => {
+    (event: MouseEvent<HTMLAnchorElement> | MouseEvent<HTMLButtonElement>) => {
       event.preventDefault();
       const buttonText = event.currentTarget.textContent;
 
       // Call next url
       if (buttonText === ButtonText.next && next) {
-        try {
-          await dispatch(getSearchResultsThunk({ fullPath: next }));
-          handlePageChange(searchPage + 1);
-        } catch (e) {
-          console.log('Error getting next search results: ', e);
-        }
+        dispatch(
+          setActiveSearchRequest({ fullPath: next, limit: searchLimit, order: searchOrder }),
+        );
+        handlePageChange(searchPage + 1);
       }
       // Call previous url
       else if (buttonText === ButtonText.previous && previous) {
-        try {
-          await dispatch(getSearchResultsThunk({ fullPath: previous }));
-          handlePageChange(searchPage === 0 ? 0 : searchPage - 1);
-        } catch (e) {
-          console.log('Error getting previous search results: ', e);
-        }
+        dispatch(
+          setActiveSearchRequest({ fullPath: previous, limit: searchLimit, order: searchOrder }),
+        );
+        handlePageChange(searchPage === 0 ? 0 : searchPage - 1);
       }
       // Call by number clicked
       else if (buttonText) {
         const buttonNumber = parseInt(buttonText);
         handlePageChange(buttonNumber);
-        try {
-          await dispatch(
-            getSearchResultsThunk({ params: `${lastSearchParams}&page=${buttonNumber}` }),
-          );
-        } catch (e) {
-          console.log(`Error getting search results for page ${buttonNumber}: `, e);
-        }
+        dispatch(
+          setActiveSearchRequest({
+            params: `${lastSearchParams}&page=${buttonNumber}`,
+            limit: searchLimit,
+            order: searchOrder,
+          }),
+        );
       }
     },
-    [next, previous, dispatch, handlePageChange, searchPage, lastSearchParams],
+    [
+      next,
+      previous,
+      dispatch,
+      handlePageChange,
+      searchPage,
+      lastSearchParams,
+      searchLimit,
+      searchOrder,
+    ],
   );
 
   return (

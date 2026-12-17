@@ -1,4 +1,4 @@
-import axios from 'axios';
+import axios, { AxiosRequestConfig } from 'axios';
 import { optionWithLabel, renderWithProviders } from '@/utils/testUtils';
 import {
   mockProjectCategories,
@@ -16,12 +16,7 @@ import {
 } from '@/mocks/mockClasses';
 import { setupStore } from '@/store';
 import { waitFor } from '@testing-library/react';
-import {
-  getSearchResultsThunk,
-  initialSearchForm,
-  setSearchForm,
-  toggleSearch,
-} from '@/reducers/searchSlice';
+import { initialSearchForm, setSearchForm, toggleSearch } from '@/reducers/searchSlice';
 import buildSearchParams from '@/utils/buildSearchParams';
 import { setProgrammedYears } from '@/utils/common';
 import {
@@ -30,19 +25,23 @@ import {
   mockLocations,
   mockSubDivisions,
 } from '@/mocks/mockLocations';
-import { mockError } from '@/mocks/mockError';
-import { IError } from '@/interfaces/common';
 import { mockFreeSearchResults, mockSearchResults } from '@/mocks/mockSearch';
 import { Route } from 'react-router';
 import SearchResultsView from '@/views/SearchResultsView/SearchResultsView';
 import { mockUser } from '@/mocks/mockUsers';
-import type { Mocked } from 'vitest';
+import type { Mocked, MockedFunction } from 'vitest';
 
 vi.mock('axios');
 vi.mock('react-i18next', async () => (await import('@/mocks/mockI18next')).default());
 
-const mockedAxios = axios as Mocked<typeof axios>;
+const mockedAxios = axios as Mocked<typeof axios> & MockedFunction<typeof axios>;
 const store = setupStore();
+const getAxiosRequestCalls = () =>
+  mockedAxios.mock.calls as unknown as Array<[string | AxiosRequestConfig]>;
+const getAxiosRequestUrl = (index: number) => {
+  const config = getAxiosRequestCalls()[index]?.[0];
+  return typeof config === 'string' ? config : config?.url;
+};
 
 const render = async () =>
   await act(async () =>
@@ -155,7 +154,7 @@ describe('Search', () => {
   });
 
   it('enables Search only after submitting a typed PW identifier in its input', async () => {
-    mockedAxios.get.mockResolvedValueOnce(mockSearchResults);
+    mockedAxios.mockResolvedValueOnce(mockSearchResults);
     const { user, store, getByLabelText, getByTestId } = await render();
     await act(async () => {
       store.dispatch(toggleSearch());
@@ -169,14 +168,14 @@ describe('Search', () => {
     expect(submitButton).toBeEnabled();
     expect(store.getState().search.form.hkrIds).toEqual(['12345']);
     await user.click(submitButton);
-    expect(mockedAxios.get).toHaveBeenCalledWith(
+    expect(getAxiosRequestUrl(0)).toBe(
       'localhost:4000/projects/search-results/?hkrId=12345&limit=10&order=new',
     );
     expect(store.getState().search.submittedForm.hkrIds).toEqual(['12345']);
   });
 
   it('validates PW search text and blocks searches until the length is corrected', async () => {
-    mockedAxios.get.mockResolvedValueOnce(mockSearchResults);
+    mockedAxios.mockResolvedValueOnce(mockSearchResults);
     const { user, store, getByLabelText, getByTestId, getAllByText, queryByText } = await render();
     await act(async () => {
       store.dispatch(setSearchForm({ ...initialSearchForm, hkrIds: ['99999'] }));
@@ -199,14 +198,14 @@ describe('Search', () => {
     await user.keyboard('{Enter}');
     expect(input).toHaveValue('');
     await user.click(getByTestId('search-projects-button'));
-    expect(mockedAxios.get).toHaveBeenCalledWith(
+    expect(getAxiosRequestUrl(0)).toBe(
       'localhost:4000/projects/search-results/?hkrId=99999&hkrId=12345&limit=10&order=new',
     );
     expect(store.getState().search.submittedForm.hkrIds).toEqual(['99999', '12345']);
   });
 
   it('submits the missing PW identifier checkbox as the only search criterion', async () => {
-    mockedAxios.get.mockResolvedValueOnce(mockSearchResults);
+    mockedAxios.mockResolvedValueOnce(mockSearchResults);
     const { user, store, getByLabelText, getByTestId, findByText } = await render();
     await waitFor(() => store.dispatch(toggleSearch()));
 
@@ -220,7 +219,7 @@ describe('Search', () => {
 
     await user.click(getByTestId('search-projects-button'));
     await findByText('searchTag.withoutHkrId');
-    expect(mockedAxios.get).toHaveBeenCalledWith(
+    expect(getAxiosRequestUrl(0)).toBe(
       'localhost:4000/projects/search-results/?withoutHkrId=true&limit=10&order=new',
     );
     expect(store.getState().search.submittedForm.withoutHkrId).toBe(true);
@@ -255,14 +254,14 @@ describe('Search', () => {
   });
 
   it('keeps existing PW identifier searches unchanged when the checkbox is unchecked', async () => {
-    mockedAxios.get.mockResolvedValueOnce(mockSearchResults);
+    mockedAxios.mockResolvedValueOnce(mockSearchResults);
     const { user, store, getByTestId } = await render();
     await act(async () => {
       store.dispatch(setSearchForm({ ...initialSearchForm, hkrIds: ['12345'] }));
       store.dispatch(toggleSearch());
     });
     await user.click(getByTestId('search-projects-button'));
-    expect(mockedAxios.get).toHaveBeenCalledWith(
+    expect(getAxiosRequestUrl(0)).toBe(
       'localhost:4000/projects/search-results/?hkrId=12345&limit=10&order=new',
     );
   });
@@ -291,7 +290,7 @@ describe('Search', () => {
   });
 
   it('submit button should be disabled if no value has been given', async () => {
-    mockedAxios.get.mockResolvedValueOnce(mockSearchResults);
+    mockedAxios.mockResolvedValueOnce(mockSearchResults);
 
     const { user, getByTestId, store, getByText } = await render();
 
@@ -345,12 +344,12 @@ describe('Search', () => {
       console.log('Error getting free search results');
     }
 
-    mockedAxios.get.mockResolvedValueOnce(mockSearchResults);
+    mockedAxios.mockResolvedValueOnce(mockSearchResults);
 
     await user.click(getByTestId('search-projects-button'));
 
     // Check that the search param was added correctly
-    expect(getRequest.calls[1][0].includes('hashtag=123')).toBe(true);
+    expect(getAxiosRequestUrl(mockedAxios.mock.calls.length - 1)).toContain('hashtag=123');
   });
 
   it('encodes special characters in projectName search params', async () => {
@@ -365,7 +364,7 @@ describe('Search', () => {
       },
     });
 
-    mockedAxios.get.mockResolvedValueOnce(mockSearchResults);
+    mockedAxios.mockResolvedValueOnce(mockSearchResults);
 
     const { user, store, getByText, getByTestId, findByRole } = await render();
 
@@ -393,20 +392,27 @@ describe('Search', () => {
 
     // Test that the search request with the selected project is encoded correctly
     const encodedValue = encodeURIComponent(specialProjectName);
-    const searchRequestCall = mockedAxios.get.mock.calls.find(([url]) =>
-      url.includes('projectName='),
-    );
+    const searchRequestCall = getAxiosRequestCalls().find(([config]) => {
+      const url = typeof config === 'string' ? config : (config?.url ?? '');
+      return url.includes('projectName=');
+    });
 
     expect(searchRequestCall).toBeDefined();
 
-    const [requestUrl] = searchRequestCall as [string];
+    if (!searchRequestCall) {
+      throw new Error('Expected project search request');
+    }
+
+    const [requestConfig] = searchRequestCall;
+    const requestUrl =
+      typeof requestConfig === 'string' ? requestConfig : (requestConfig?.url ?? '');
 
     expect(requestUrl).toContain(`/projects/search-results/?projectName=${encodedValue}`);
     expect(requestUrl).toContain(`group=${encodedValue}`);
   });
 
-  it('adds search results to redux with a successful GET request and redirects the user to SearchResults', async () => {
-    mockedAxios.get.mockResolvedValueOnce(mockSearchResults);
+  it('activates the search query and redirects the user to SearchResults', async () => {
+    mockedAxios.mockResolvedValueOnce(mockSearchResults);
 
     const { user, getByTestId, store, getByText } = await render();
 
@@ -419,29 +425,12 @@ describe('Search', () => {
     await user.click(getByText('searchForm.programmedYes'));
     await user.click(submitButton);
 
-    const getRequest = mockedAxios.get.mock.results[0].value;
-
-    try {
-      const res = await getRequest;
-
-      expect(res.data).toStrictEqual(mockSearchResults.data);
-      expect(store.getState().search.searchResults).toStrictEqual(mockSearchResults.data);
-    } catch (e) {
-      console.log('Error getting search results: ', e);
-    }
-
     await waitFor(() => expect(getByTestId('search-results-view')).toBeInTheDocument());
-  });
-
-  it('catches a bad search request', async () => {
-    const { store } = await render();
-
-    mockedAxios.get.mockRejectedValueOnce(mockError);
-
-    await store.dispatch(getSearchResultsThunk({ params: '123' }));
-
-    const storeError = store.getState().search.error as IError;
-    expect(storeError.message).toBe(mockError.message);
-    expect(storeError.status).toBe(mockError.status);
+    await waitFor(() => expect(getByTestId('search-result-list')).toBeInTheDocument());
+    expect(store.getState().search.activeSearchRequest).toEqual({
+      params: 'programmed=true',
+      limit: '10',
+      order: 'new',
+    });
   });
 });

@@ -1,8 +1,9 @@
 import { useAppDispatch, useAppSelector } from '@/hooks/common';
 import { SearchOrder } from '@/interfaces/searchInterfaces';
 import {
-  getSearchResultsThunk,
+  setActiveSearchRequest,
   selectLastSearchParams,
+  selectSearchLimit,
   selectSearchOrder,
   setSearchOrder,
 } from '@/reducers/searchSlice';
@@ -14,6 +15,7 @@ const SearchOrderDropdown = () => {
   const { t } = useTranslation();
   const dispatch = useAppDispatch();
   const searchOrder = useAppSelector(selectSearchOrder);
+  const searchLimit = useAppSelector(selectSearchLimit);
   const lastSearchParams = useAppSelector(selectLastSearchParams);
 
   const orders: Array<{ value: string; label: string }> = useMemo(
@@ -36,10 +38,11 @@ const SearchOrderDropdown = () => {
 
   const handleOrderChange = useCallback(
     (_: Option[], clickedOption: Option) => {
-      dispatch(setSearchOrder(clickedOption.value as SearchOrder));
-      dispatch(getSearchResultsThunk({ params: lastSearchParams }));
+      const order = clickedOption.value as SearchOrder;
+      dispatch(setSearchOrder(order));
+      dispatch(setActiveSearchRequest({ params: lastSearchParams, limit: searchLimit, order }));
     },
-    [dispatch, lastSearchParams],
+    [dispatch, lastSearchParams, searchLimit],
   );
 
   return (

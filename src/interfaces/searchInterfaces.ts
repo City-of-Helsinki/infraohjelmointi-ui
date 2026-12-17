@@ -54,6 +54,13 @@ export interface ISearchRequest {
   order?: string;
 }
 
+export interface ISearchResultsQuery {
+  params?: string;
+  fullPath?: string;
+  limit: SearchLimit;
+  order: SearchOrder;
+}
+
 export interface IProjectSearchRequest extends Omit<
   ISearchRequest,
   'fullPath' | 'limit' | 'order'
