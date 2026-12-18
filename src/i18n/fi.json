@@ -1277,7 +1277,7 @@
       "name": "Henkilötietojen poisto",
       "description": "Poista henkilöiden nimet, sähköpostiosoitteet ja puhelinnumerot hankkeista, joiden takuuajan päättymisestä on kulunut viisi vuotta.",
       "button": "Siirry henkilötietojen poistoon",
-      "info": "Alla ovat takuuaika- tai valmis-vaiheessa olevat hankkeet, joiden takuuajan päättymisestä on kulunut vähintään viisi vuotta ja joissa on vielä henkilötietoja. Tietoja ei poisteta automaattisesti, vaan poisto vahvistetaan hankekohtaisesti. Ohjelmoijaluettelon nimet säilyvät, vain hankkeen ohjelmoijavalinta poistetaan.",
+      "info": "Alla ovat takuuaika- tai valmis-vaiheessa olevat hankkeet, joiden takuuajan päättymisestä on kulunut vähintään viisi vuotta ja joissa on vielä henkilötietoja. Tietoja ei poisteta automaattisesti, vaan poisto vahvistetaan hankekohtaisesti. Henkilöluetteloiden nimet säilyvät, vain hankkeisiin tallennetut henkilötiedot poistetaan.",
       "empty": "Poistettavia henkilötietoja ei ole.",
       "loadError": "Poistettavien henkilötietojen haku epäonnistui. Lataa sivu uudelleen.",
       "projectName": "Hanke",
