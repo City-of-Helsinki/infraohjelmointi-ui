@@ -106,7 +106,12 @@ function ProjectProgrammeForm({
 }: Readonly<IProjectProgrammeFormProps>) {
   const { t } = useTranslation();
   const dispatch = useAppDispatch();
-  const formMethods = useProjectProgrammeForm(effectiveProjectProgramme, project);
+  const formMethods = useProjectProgrammeForm(
+    effectiveProjectProgramme,
+    project,
+    activeSection,
+    briefProgramme,
+  );
   const {
     handleSubmit,
     getValues,

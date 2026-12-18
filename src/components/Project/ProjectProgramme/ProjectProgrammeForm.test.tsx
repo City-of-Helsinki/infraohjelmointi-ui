@@ -1,6 +1,7 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Route } from 'react-router';
+import i18n from '@/i18n';
 import { renderWithProviders } from '@/utils/testUtils';
 import ProjectProgrammeForm, {
   pickChangedFormFields,
@@ -23,7 +24,7 @@ const mockDeleteProjectProgrammeAttachment = vi.fn();
 const mockGetDownloadUrl = vi.fn();
 const mockIsConfirmed = vi.fn();
 
-vi.mock('react-i18next', async () => (await import('@/mocks/mockI18next')).default());
+beforeAll(() => i18n.init({ lng: 'cimode' }));
 
 vi.mock('@/hooks/useConfirmDialog', () => ({
   __esModule: true,
@@ -126,6 +127,91 @@ describe('ProjectProgrammeForm save logic', () => {
     mockTransitionProjectProgrammeStatus.mockResolvedValue({});
   });
 
+  const renderBasicInfoForm = async (briefProgramme: boolean) =>
+    act(async () =>
+      renderWithProviders(
+        <Route
+          path="/project/project-1/project-programme"
+          element={
+            <ProjectProgrammeForm
+              projectProgrammeId="programme-1"
+              activeSection="basicInfo"
+              effectiveProjectProgramme={baseFormData}
+              briefProgramme={briefProgramme}
+              isProjectProgrammeComplete={false}
+              onClose={vi.fn()}
+            />
+          }
+        />,
+        {},
+        { route: '/project/project-1/project-programme' },
+      ),
+    );
+
+  it.each([
+    ['projectName', 200, true],
+    ['district', 200, true],
+    ['projectProgrammeCompiler', 100, true],
+    ['personsInvolved', 200, true],
+    ['estimatedCosts', 200, true],
+    ['inspector', 100, true],
+    ['projectSize', 200, false],
+  ])(
+    'blocks %s values over the previous %i-character limit',
+    async (fieldName, maxLength, brief) => {
+      await renderBasicInfoForm(brief);
+      const input = screen.getByRole('textbox', {
+        name: new RegExp(`projectProgrammeForm\\.${fieldName}`),
+      });
+
+      fireEvent.change(input, { target: { value: 'x'.repeat(maxLength + 1) } });
+      fireEvent.click(
+        screen.getByRole('button', { name: 'projectProgrammeForm.markSectionReady' }),
+      );
+
+      expect(await screen.findByText('validation.maxLength')).toBeInTheDocument();
+      expect(mockPatchProjectProgrammeSection).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each([
+    {
+      briefProgramme: true,
+      fields: [
+        ['projectName', 200],
+        ['district', 200],
+        ['projectProgrammeCompiler', 100],
+        ['personsInvolved', 200],
+        ['estimatedCosts', 200],
+        ['inspector', 100],
+      ],
+    },
+    {
+      briefProgramme: false,
+      fields: [
+        ['projectName', 200],
+        ['district', 200],
+        ['projectProgrammeCompiler', 100],
+        ['personsInvolved', 200],
+        ['inspector', 100],
+        ['projectSize', 200],
+      ],
+    },
+  ])('allows Basic Info fields at their previous limits', async ({ briefProgramme, fields }) => {
+    await renderBasicInfoForm(briefProgramme);
+
+    for (const [fieldName, maxLength] of fields) {
+      const input = screen.getByRole('textbox', {
+        name: new RegExp(`projectProgrammeForm\\.${fieldName}`),
+      });
+      fireEvent.change(input, { target: { value: 'x'.repeat(Number(maxLength)) } });
+    }
+    fireEvent.click(screen.getByRole('button', { name: 'projectProgrammeForm.markSectionReady' }));
+
+    await waitFor(() => expect(mockPatchProjectProgrammeSection).toHaveBeenCalled());
+    expect(screen.queryByText('validation.maxLength')).not.toBeInTheDocument();
+  });
+
   it('saves changed section fields before marking the section ready', async () => {
     const onClose = vi.fn();
 
@@ -204,6 +290,47 @@ describe('ProjectProgrammeForm save logic', () => {
     });
     expect(mockPatchProjectProgrammeSection).not.toHaveBeenCalled();
   });
+
+  it.each(['', '   ', '\t\n'])(
+    'rejects required text %j only when marking ready',
+    async (value) => {
+      await act(async () =>
+        renderWithProviders(
+          <Route
+            path="/project/project-1/project-programme"
+            element={
+              <ProjectProgrammeForm
+                projectProgrammeId="programme-1"
+                activeSection="designCriteria"
+                effectiveProjectProgramme={baseFormData}
+                briefProgramme={false}
+                isProjectProgrammeComplete={false}
+                onClose={vi.fn()}
+              />
+            }
+          />,
+          {},
+          { route: '/project/project-1/project-programme' },
+        ),
+      );
+
+      const requiredField = screen.getByRole('textbox', {
+        name: /projectProgrammeForm\.relationshipToPublicAreaServices/,
+      });
+      fireEvent.change(requiredField, { target: { value } });
+
+      expect(screen.queryByText('validation.required')).not.toBeInTheDocument();
+
+      fireEvent.click(
+        screen.getByRole('button', { name: 'projectProgrammeForm.markSectionReady' }),
+      );
+
+      expect(await screen.findByText('validation.required')).toBeInTheDocument();
+      expect(mockPostProjectProgrammeSection).not.toHaveBeenCalled();
+      expect(mockPatchProjectProgrammeSection).not.toHaveBeenCalled();
+      expect(mockTransitionProjectProgrammeSectionStatus).not.toHaveBeenCalled();
+    },
+  );
 
   it('does not mark a section ready when required fields are missing', async () => {
     const onClose = vi.fn();

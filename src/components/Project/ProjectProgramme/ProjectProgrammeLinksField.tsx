@@ -19,7 +19,7 @@ function ProjectProgrammeLinksField({
   mode = 'edit',
 }: Readonly<IProjectProgrammeLinksFieldProps>) {
   const { t } = useTranslation();
-  const { control, getValues } = useFormContext<IProjectProgrammeForm>();
+  const { control } = useFormContext<IProjectProgrammeForm>();
   const { fields, append } = useFieldArray({
     control,
     name: `${section}.links`,
@@ -64,12 +64,6 @@ function ProjectProgrammeLinksField({
               label={t('projectProgrammeForm.linkDescription', {
                 linkNumber: index + 1,
               })}
-              rules={{
-                validate: (value) =>
-                  !value?.trim() ||
-                  !!getValues(`${section}.links.${index}.value`)?.trim() ||
-                  t('projectProgrammeForm.linkRequiredForDescription'),
-              }}
             />
           </div>
         );

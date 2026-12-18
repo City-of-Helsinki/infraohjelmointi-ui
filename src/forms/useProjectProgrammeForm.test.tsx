@@ -1,5 +1,5 @@
 import React from 'react';
-import { renderHook } from '@testing-library/react';
+import { act, renderHook } from '@testing-library/react';
 import { Provider } from 'react-redux';
 import useProjectProgrammeForm from './useProjectProgrammeForm';
 import { IProjectProgrammeForm } from '@/interfaces/projectProgrammeInterfaces';
@@ -13,6 +13,30 @@ const wrapper = ({ children }: { children: React.ReactNode }) => (
 );
 
 describe('useProjectProgrammeForm', () => {
+  it.each([
+    ['', false],
+    ['   ', false],
+    ['\t\n', false],
+    ['Project', true],
+    ['  Project  ', true],
+  ])('validates required text %j consistently with the shared helper', async (value, valid) => {
+    const { result } = renderHook(
+      () => useProjectProgrammeForm(undefined, undefined, 'basicInfo'),
+      {
+        wrapper,
+      },
+    );
+
+    let isValid = false;
+    await act(async () => {
+      result.current.setValue('basicInfo.projectName', value);
+      isValid = await result.current.trigger('basicInfo.projectName');
+    });
+
+    expect(isValid).toBe(valid);
+    expect(result.current.getValues('basicInfo.projectName')).toBe(value);
+  });
+
   it('returns empty defaults for all sections when there is no saved data', () => {
     const { result } = renderHook(() => useProjectProgrammeForm(undefined), { wrapper });
 

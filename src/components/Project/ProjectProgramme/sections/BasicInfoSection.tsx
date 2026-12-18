@@ -3,11 +3,9 @@ import { useTranslation } from 'react-i18next';
 import { FormSectionTitle, TextField } from '@/components/shared';
 import { useProjectProgrammeTooltip } from '@/hooks/useProjectProgrammeTooltip';
 import TextAreaField from '@/components/shared/TextAreaField';
-import { validateMaxLength } from '@/utils/validation';
 import {
   getFieldPropsForProjectProgrammeForm,
   getRequiredFieldNames,
-  requiredTrimmedRule,
 } from '@/utils/projectProgrammeUtils';
 
 interface IBasicInfoSectionProps {
@@ -47,8 +45,7 @@ function BasicInfoSection({ briefProgramme }: Readonly<IBasicInfoSectionProps>) 
   const requiredFields = getRequiredFieldNames(
     briefProgramme ? BASIC_INFO_BRIEF_FIELDS : BASIC_INFO_FULL_FIELDS,
   );
-  const requiredRule = (field: string) =>
-    requiredFields.includes(field) ? requiredTrimmedRule(`projectProgrammeForm.${field}`, t) : {};
+  const isRequired = (field: string) => requiredFields.includes(field);
 
   return (
     <div className="mb-12" data-testid="project-programme-basic-info-form">
@@ -60,98 +57,74 @@ function BasicInfoSection({ briefProgramme }: Readonly<IBasicInfoSectionProps>) 
       <TextField
         {...getFieldPropsForProjectProgrammeForm('basicInfo.projectName')}
         size="full"
-        rules={{
-          ...validateMaxLength(200, t),
-          ...requiredRule('projectName'),
-        }}
+        required={isRequired('projectName')}
       />
       <div className="flex w-full gap-6">
         <div className="flex-1">
           <TextField
             {...getFieldPropsForProjectProgrammeForm('basicInfo.district')}
             size="full"
-            rules={{
-              ...validateMaxLength(200, t),
-              ...requiredRule('district'),
-            }}
+            required={isRequired('district')}
           />
         </div>
         <div className="flex-1">
           <TextField
             {...getFieldPropsForProjectProgrammeForm('basicInfo.projectProgrammeCompiler')}
             size="full"
-            rules={{
-              ...validateMaxLength(100, t),
-              ...requiredRule('projectProgrammeCompiler'),
-            }}
+            required={isRequired('projectProgrammeCompiler')}
           />
         </div>
       </div>
       <TextField
         {...getFieldPropsForProjectProgrammeForm('basicInfo.personsInvolved')}
         size="full"
-        rules={{
-          ...validateMaxLength(200, t),
-          ...requiredRule('personsInvolved'),
-        }}
+        required={isRequired('personsInvolved')}
       />
       {briefProgramme && (
         <TextField
           {...getFieldPropsForProjectProgrammeForm('basicInfo.estimatedCosts')}
           size="full"
-          rules={{
-            ...validateMaxLength(200, t),
-            ...requiredRule('estimatedCosts'),
-          }}
+          required={isRequired('estimatedCosts')}
         />
       )}
-      <TextField
-        {...getFieldPropsForProjectProgrammeForm('basicInfo.inspector')}
-        size="full"
-        rules={{
-          ...validateMaxLength(100, t),
-        }}
-      />
+      <TextField {...getFieldPropsForProjectProgrammeForm('basicInfo.inspector')} size="full" />
       <TextAreaField
         {...getFieldPropsForProjectProgrammeForm('basicInfo.summary')}
-        rules={{ ...requiredRule('summary') }}
+        required={isRequired('summary')}
         tooltip={tooltip('summary')}
       />
       {!briefProgramme && (
         <>
           <TextAreaField
             {...getFieldPropsForProjectProgrammeForm('basicInfo.strategyGoals')}
-            rules={{ ...requiredRule('strategyGoals') }}
+            required={isRequired('strategyGoals')}
             tooltip={tooltip('strategyGoals')}
           />
           <TextAreaField
             {...getFieldPropsForProjectProgrammeForm('basicInfo.costClass')}
-            rules={{ ...requiredRule('costClass') }}
+            required={isRequired('costClass')}
             tooltip={tooltip('costClass')}
           />
           <TextField
             {...getFieldPropsForProjectProgrammeForm('basicInfo.projectSize')}
             size="full"
-            rules={{
-              ...validateMaxLength(200, t),
-              ...requiredRule('projectSize'),
-            }}
+            required={isRequired('projectSize')}
           />
           <TextAreaField
             {...getFieldPropsForProjectProgrammeForm('basicInfo.risks')}
-            rules={{ ...requiredRule('risks') }}
+            required={isRequired('risks')}
             tooltip={tooltip('risks')}
           />
           <TextAreaField
             {...getFieldPropsForProjectProgrammeForm('basicInfo.studyAndPlanningNeeds')}
-            rules={{ ...requiredRule('studyAndPlanningNeeds') }}
+            required={isRequired('studyAndPlanningNeeds')}
             tooltip={tooltip('studyAndPlanningNeeds')}
           />
           <TextAreaField
             {...getFieldPropsForProjectProgrammeForm(
               'basicInfo.planningAndImplementationFeasibility',
             )}
-            rules={{ ...requiredRule('planningAndImplementationFeasibility') }}
+            required={isRequired('planningAndImplementationFeasibility')}
             tooltip={tooltip('planningAndImplementationFeasibility')}
           />
           <TextAreaField

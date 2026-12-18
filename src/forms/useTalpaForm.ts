@@ -29,7 +29,7 @@ import { selectResponsiblePersonsRaw } from '@/reducers/listsSlice';
 import { usePostalCode } from '@/hooks/usePostalCode';
 import { isValidEmail } from '@/utils/validation';
 import { invalidDateMessage, invalidEmailMessage, requiredMessage } from '@/utils/yupLocale';
-import { requiredOption } from '@/utils/yupValidation';
+import { requiredOption, requiredText } from '@/utils/yupValidation';
 
 export const parseTalpaDate = (value: string) =>
   moment(value, ['D.M.YYYY', 'DD.MM.YYYY', 'D.MM.YYYY', 'DD.M.YYYY', moment.ISO_8601], true);
@@ -194,7 +194,6 @@ const useTalpaProjectOpeningToFormValues = (project: IProject | null): IProjectT
 export default function useTalpaForm(project: IProject | null) {
   const formValues = useTalpaProjectOpeningToFormValues(project);
   const schema = useMemo(() => {
-    const requiredText = (field: string) => yup.string().label(`validation.${field}`).required();
     const requiredDate = (field: string) =>
       yup
         .string()
@@ -225,13 +224,13 @@ export default function useTalpaForm(project: IProject | null) {
         }),
       projectType: requiredOption('validation.projectType'),
       priority: requiredOption('validation.priority'),
-      projectName: requiredText('projectName').max(24),
+      projectName: requiredText('validation.projectName').max(24),
       projectStart: requiredDate('projectStart'),
       projectEnd: requiredDate('projectEnd'),
-      streetAddress: requiredText('streetAddress'),
-      postalCode: requiredText('postalCode'),
-      responsiblePerson: requiredText('responsiblePerson'),
-      responsiblePersonEmail: requiredText('responsiblePersonEmail').test(
+      streetAddress: requiredText('validation.streetAddress'),
+      postalCode: requiredText('validation.postalCode'),
+      responsiblePerson: requiredText('validation.responsiblePerson'),
+      responsiblePersonEmail: requiredText('validation.responsiblePersonEmail').test(
         'email',
         invalidEmailMessage,
         isValidEmail,
