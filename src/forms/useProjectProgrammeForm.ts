@@ -19,6 +19,7 @@ import useProjectDistrict from '@/hooks/useProjectDistrict';
 import { ProjectProgrammeSectionId } from '@/components/Project/ProjectProgramme/sections/projectProgrammeSections';
 import { getSectionFields } from '@/components/Project/ProjectProgramme/sections/projectProgrammeSectionFields';
 import { getRequiredFieldNames } from '@/utils/projectProgrammeUtils';
+import { requiredText } from '@/utils/yupValidation';
 
 interface IProjectNameAndDistrict {
   name?: string;
@@ -225,18 +226,6 @@ export default function useProjectProgrammeForm(
 ) {
   const { t } = useTranslation();
   const schema = useMemo(() => {
-    const requiredText = (fieldName: string) =>
-      yup
-        .string()
-        .defined()
-        .test(
-          'required',
-          t('validation.required', {
-            field: t(`projectProgrammeForm.${fieldName}`),
-          }),
-          (value) => Boolean(value?.trim()),
-        );
-
     const linkSchema = yup
       .array()
       .of(
@@ -274,7 +263,9 @@ export default function useProjectProgrammeForm(
           activeSection === 'basicInfo'
             ? BASIC_INFO_MAX_LENGTHS[field as keyof IProjectProgrammeBasicInfo]
             : undefined;
-        const fieldSchema = requiredFields.includes(field) ? requiredText(field) : yup.string();
+        const fieldSchema = requiredFields.includes(field)
+          ? requiredText(`projectProgrammeForm.${field}`)
+          : yup.string();
 
         return [
           field,

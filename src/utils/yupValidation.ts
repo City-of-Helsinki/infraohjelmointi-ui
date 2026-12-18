@@ -2,6 +2,8 @@ import * as yup from 'yup';
 import { IOption } from '@/interfaces/common';
 import { requiredMessage } from './yupLocale';
 
+export const requiredText = (label: string) => yup.string().label(label).required();
+
 export const requiredOption = (label: string) =>
   yup
     .mixed<IOption>()

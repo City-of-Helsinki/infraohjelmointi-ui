@@ -12,7 +12,6 @@ import {
 import { notifyError, notifySuccess } from '@/reducers/notificationSlice';
 import { useGetProjectByIdQuery, usePatchProjectMutation } from '@/api/projectApi';
 import NumericTextField from '@/components/shared/NumericTextField';
-
 import { Button, ButtonVariant, Dialog, Notification, Option, Select } from 'hds-react';
 import { FC, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Controller, SubmitErrorHandler, useWatch } from 'react-hook-form';

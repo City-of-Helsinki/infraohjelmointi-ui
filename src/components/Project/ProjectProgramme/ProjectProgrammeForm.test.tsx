@@ -1,6 +1,7 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Route } from 'react-router';
+import i18n from '@/i18n';
 import { renderWithProviders } from '@/utils/testUtils';
 import ProjectProgrammeForm, {
   pickChangedFormFields,
@@ -23,7 +24,7 @@ const mockDeleteProjectProgrammeAttachment = vi.fn();
 const mockGetDownloadUrl = vi.fn();
 const mockIsConfirmed = vi.fn();
 
-vi.mock('react-i18next', async () => (await import('@/mocks/mockI18next')).default());
+beforeAll(() => i18n.init({ lng: 'cimode' }));
 
 vi.mock('@/hooks/useConfirmDialog', () => ({
   __esModule: true,

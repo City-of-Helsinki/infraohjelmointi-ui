@@ -1,9 +1,7 @@
 import { FC } from 'react';
 import { DateInput } from 'hds-react';
 import { Controller } from 'react-hook-form';
-
 import { MyWorkloadDateFieldProps } from '@/interfaces/myWorkloadInterfaces';
-
 import classes from '../styles.module.css';
 
 const MyWorkloadDateField: FC<MyWorkloadDateFieldProps> = ({
