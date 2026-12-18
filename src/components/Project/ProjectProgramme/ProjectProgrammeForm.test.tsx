@@ -291,39 +291,46 @@ describe('ProjectProgrammeForm save logic', () => {
     expect(mockPatchProjectProgrammeSection).not.toHaveBeenCalled();
   });
 
-  it('shows required-field errors only after attempting to mark the section ready', async () => {
-    await act(async () =>
-      renderWithProviders(
-        <Route
-          path="/project/project-1/project-programme"
-          element={
-            <ProjectProgrammeForm
-              projectProgrammeId="programme-1"
-              activeSection="designCriteria"
-              effectiveProjectProgramme={baseFormData}
-              briefProgramme={false}
-              isProjectProgrammeComplete={false}
-              onClose={vi.fn()}
-            />
-          }
-        />,
-        {},
-        { route: '/project/project-1/project-programme' },
-      ),
-    );
+  it.each(['', '   ', '\t\n'])(
+    'rejects required text %j only when marking ready',
+    async (value) => {
+      await act(async () =>
+        renderWithProviders(
+          <Route
+            path="/project/project-1/project-programme"
+            element={
+              <ProjectProgrammeForm
+                projectProgrammeId="programme-1"
+                activeSection="designCriteria"
+                effectiveProjectProgramme={baseFormData}
+                briefProgramme={false}
+                isProjectProgrammeComplete={false}
+                onClose={vi.fn()}
+              />
+            }
+          />,
+          {},
+          { route: '/project/project-1/project-programme' },
+        ),
+      );
 
-    const requiredField = screen.getByRole('textbox', {
-      name: /projectProgrammeForm\.relationshipToPublicAreaServices/,
-    });
-    fireEvent.change(requiredField, { target: { value: '' } });
+      const requiredField = screen.getByRole('textbox', {
+        name: /projectProgrammeForm\.relationshipToPublicAreaServices/,
+      });
+      fireEvent.change(requiredField, { target: { value } });
 
-    expect(screen.queryByText('validation.required')).not.toBeInTheDocument();
+      expect(screen.queryByText('validation.required')).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: 'projectProgrammeForm.markSectionReady' }));
+      fireEvent.click(
+        screen.getByRole('button', { name: 'projectProgrammeForm.markSectionReady' }),
+      );
 
-    expect(await screen.findByText('validation.required')).toBeInTheDocument();
-    expect(mockTransitionProjectProgrammeSectionStatus).not.toHaveBeenCalled();
-  });
+      expect(await screen.findByText('validation.required')).toBeInTheDocument();
+      expect(mockPostProjectProgrammeSection).not.toHaveBeenCalled();
+      expect(mockPatchProjectProgrammeSection).not.toHaveBeenCalled();
+      expect(mockTransitionProjectProgrammeSectionStatus).not.toHaveBeenCalled();
+    },
+  );
 
   it('does not mark a section ready when required fields are missing', async () => {
     const onClose = vi.fn();

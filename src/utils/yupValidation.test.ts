@@ -4,12 +4,20 @@ import { requiredOption, requiredText } from './yupValidation';
 describe('requiredText', () => {
   const schema = requiredText('groupForm.masterClass');
 
-  it.each([null, undefined, ''])('rejects %s', async (value) => {
-    await expect(schema.validate(value, { strict: true })).rejects.toThrow('Täytä Pääluokka');
-  });
+  describe.each([true, false])('with strict validation %s', (strict) => {
+    it.each([null, undefined, '', '   ', '\t', '\n', ' \t\r\n ', '\u00a0'])(
+      'rejects %j',
+      async (value) => {
+        await expect(schema.validate(value, { strict })).rejects.toThrow('Täytä Pääluokka');
+      },
+    );
 
-  it.each(['text', '   '])('accepts %s without changing it', async (value) => {
-    await expect(schema.validate(value, { strict: true })).resolves.toBe(value);
+    it.each(['text', '  text  ', '\ttext\n', 'first line\nsecond line'])(
+      'accepts %j without changing it',
+      async (value) => {
+        await expect(schema.validate(value, { strict })).resolves.toBe(value);
+      },
+    );
   });
 
   it('can be extended with additional validation', async () => {

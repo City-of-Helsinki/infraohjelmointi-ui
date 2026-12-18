@@ -15,8 +15,10 @@ const wrapper = ({ children }: { children: React.ReactNode }) => (
 describe('useProjectProgrammeForm', () => {
   it.each([
     ['', false],
-    ['   ', true],
+    ['   ', false],
+    ['\t\n', false],
     ['Project', true],
+    ['  Project  ', true],
   ])('validates required text %j consistently with the shared helper', async (value, valid) => {
     const { result } = renderHook(
       () => useProjectProgrammeForm(undefined, undefined, 'basicInfo'),
