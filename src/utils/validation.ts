@@ -7,10 +7,6 @@ import { isBefore, isSameOrBefore } from './dates';
 import { isUserOnlyProjectAreaPlanner, isUserOnlyProjectManager } from './userRoleHelpers';
 import { IUser } from '@/interfaces/userInterfaces';
 
-export const validateMaxLength = (value: number, t: TFunction<'translation'>) => ({
-  maxLength: { value: value, message: t('validation.maxLength', { value: value }) },
-});
-
 // allowZeroDecimals accepts backend DecimalField values like '500.00'
 export const validateNumericString = (
   t: TFunction<'translation'>,
@@ -19,19 +15,6 @@ export const validateNumericString = (
   pattern: {
     value: allowZeroDecimals ? /^\d+(\.0{1,2})?$/ : /^\d+$/,
     message: t('validation.wholeNumber'),
-  },
-});
-
-export const validateRequired = (field: string, t: TFunction<'translation'>) => ({
-  required: t('validation.required', { field: t(`validation.${field}`) }) ?? '',
-});
-
-// Validation for select fields where the value is an object with a 'value' property
-export const validateRequiredSelect = (field: string, t: TFunction<'translation'>) => ({
-  validate(option: IOption | null | undefined) {
-    if (!option || option.value === '') {
-      return t('validation.required', { field: t(`validation.${field}`) });
-    }
   },
 });
 
@@ -49,13 +32,6 @@ export const validateMaxNumber = (max: number, t: TFunction<'translation'>) => (
 const emailRegex = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/;
 
 export const isValidEmail = (value: string | null | undefined) => !value || emailRegex.test(value);
-
-export const validateEmail = (t: TFunction<'translation'>) => ({
-  validate: {
-    isEmail: (value: string | null | undefined) =>
-      isValidEmail(value) ? true : t('validation.invalidEmail'),
-  },
-});
 
 /**
  * Date range validators that work directly on date string values, without depending on
