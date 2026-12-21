@@ -1,10 +1,21 @@
-import { useState } from 'react';
 import { useAppSelector } from '@/hooks/common';
 import { t } from 'i18next';
-import { Button, ButtonVariant, IconCross, Dialog } from 'hds-react';
+import { Button, ButtonVariant, IconCross, Dialog, TextArea } from 'hds-react';
 import './styles.css';
 import { selectUser } from '@/reducers/authSlice';
 import { usePostCoordinatorNoteMutation } from '@/api/coordinatorNotesApi';
+import { requiredText } from '@/utils/yupValidation';
+import { yupResolver } from '@hookform/resolvers/yup';
+import { Controller, Resolver, useForm } from 'react-hook-form';
+import * as yup from 'yup';
+
+const coordinatorNoteSchema = yup.object({
+  content: requiredText('note'),
+});
+
+interface ICoordinatorNoteFormValues {
+  content: string;
+}
 
 interface ICoordinatorNotesDialogProps {
   isOpen: boolean;
@@ -23,17 +34,29 @@ export const CoordinatorNotesDialog = ({
 }: ICoordinatorNotesDialogProps) => {
   const user = useAppSelector(selectUser);
   const [postCoordinatorNote] = usePostCoordinatorNoteMutation();
-  const [textAreaContent, setTextAreaContent] = useState('');
   const noteId = 'add-coordinator-note-title';
   const descriptionId = 'add-coordinator-note-content';
+  const {
+    control,
+    handleSubmit,
+    reset,
+    formState: { errors },
+  } = useForm<ICoordinatorNoteFormValues>({
+    defaultValues: { content: '' },
+    mode: 'onSubmit',
+    reValidateMode: 'onChange',
+    resolver: yupResolver(coordinatorNoteSchema, {
+      strict: true,
+    }) as Resolver<ICoordinatorNoteFormValues>,
+  });
+  const validationError = errors.content
+    ? errors.content.message || t('validation.required', { field: t('note') })
+    : '';
 
-  const handleSubmit = async () => {
-    if (textAreaContent.length === 0) {
-      return;
-    }
+  const onSubmit = async ({ content }: ICoordinatorNoteFormValues) => {
     try {
       await postCoordinatorNote({
-        coordinatorNote: textAreaContent,
+        coordinatorNote: content,
         coordinatorClassName: name,
         coordinatorClass: id,
         updatedByFirstName: user?.first_name ?? 'null',
@@ -41,7 +64,7 @@ export const CoordinatorNotesDialog = ({
         updatedBy: user?.uuid ?? 'null',
         year: selectedYear,
       }).unwrap();
-      setTextAreaContent('');
+      reset({ content: '' });
       onClose();
     } catch {
       // The error toast is shown by the mutation
@@ -69,17 +92,30 @@ export const CoordinatorNotesDialog = ({
             </section>
             <hr />
             <section className="dialog-middle-part">
-              <h2>{t('note')} *</h2>
-              <textarea
-                className="dialog-textarea"
-                value={textAreaContent}
-                onChange={(e) => setTextAreaContent(e.target.value)}
-                required
-              ></textarea>
+              <Controller
+                name="content"
+                control={control}
+                render={({ field }) => (
+                  <TextArea
+                    {...field}
+                    id={descriptionId}
+                    label={t('note')}
+                    invalid={Boolean(validationError)}
+                    errorText={validationError}
+                    aria-invalid={Boolean(validationError)}
+                    required
+                  />
+                )}
+              />
             </section>
             <hr />
             <section className="dialog-bottom-part">
-              <Button id="add-note-button" onClick={() => handleSubmit()} data-testid="cancel-note">
+              <Button
+                id="add-note-button"
+                onClick={handleSubmit(onSubmit)}
+                data-testid="cancel-note"
+                type="button"
+              >
                 {t('addNote')}
               </Button>
               <Button onClick={onClose} variant={ButtonVariant.Secondary} data-testid="cancel-note">
