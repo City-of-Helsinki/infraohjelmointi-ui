@@ -10,9 +10,6 @@ import {
   UseFormWatch,
 } from 'react-hook-form';
 import { IProjectForm } from '@/interfaces/formInterfaces';
-import { IOption } from '@/interfaces/common';
-import { validateMaxLength, validateNumericString } from '@/utils/validation';
-import { useTranslation } from 'react-i18next';
 import { useAppSelector } from '@/hooks/common';
 import { selectIsProjectSaving } from '@/reducers/projectSlice';
 import TextAreaField from '@/components/shared/TextAreaField';
@@ -21,7 +18,6 @@ import { Option } from 'hds-react';
 import { selectProjectSapCosts } from '@/api/sapCostsApi';
 import { IProject } from '@/interfaces/projectInterfaces';
 import { ISapCost } from '@/interfaces/sapCostsInterfaces';
-import useRestrictedClassAccess from '@/hooks/useRestrictedClassAccess';
 
 interface IProjectFinancialSectionProps {
   project: IProject | null;
@@ -54,10 +50,7 @@ const ProjectFinancialSection: FC<IProjectFinancialSectionProps> = ({
   isInputDisabled,
   isUserOnlyViewer,
 }) => {
-  const { t } = useTranslation();
-
   const { masterClasses, classes, subClasses } = classOptions;
-  const { isRestricted, canEditClass } = useRestrictedClassAccess();
 
   const isSaving = useAppSelector(selectIsProjectSaving);
   const sapCosts = useAppSelector((state) =>
@@ -107,49 +100,6 @@ const ProjectFinancialSection: FC<IProjectFinancialSectionProps> = ({
     !!otherBudgetOverrunReason &&
     selectedBudgetOverrunReason.value === otherBudgetOverrunReason.value;
 
-  const validateBudgetOverrunReason = useMemo(
-    () => ({
-      validate: {
-        isBudgetOverrunReasonValid: (budgetOverrunReason?: IOption) => {
-          if (!budgetOverrunReason) return true;
-
-          const mappedBudgetOverrunReason = budgetOverrunReasons.find(
-            (item) => item.value === budgetOverrunReason.value,
-          );
-          const otherReason = getValues('otherBudgetOverrunReason');
-
-          if (mappedBudgetOverrunReason?.label == 'otherReason' && otherReason == '') {
-            return t('validation.required', { field: t('projectForm.otherBudgetOverrunReason') });
-          }
-
-          return true;
-        },
-      },
-    }),
-    [budgetOverrunReasons, getValues, t],
-  );
-
-  const validateOtherReasonField = useMemo(
-    () => ({
-      validate: {
-        isOtherReasonFieldValid: (otherReasonField: string) => {
-          const selectedReason = getValues('budgetOverrunReason');
-
-          const budgetOverrunReason = budgetOverrunReasons.find(
-            (item) => item.value === selectedReason?.value,
-          );
-          const isBudgetOverrunReasonOtherReason = budgetOverrunReason?.label == 'otherReason';
-
-          if (isBudgetOverrunReasonOtherReason && otherReasonField == '') {
-            return t('validation.required', { field: t('projectForm.otherBudgetOverrunReason') });
-          }
-          return true;
-        },
-      },
-    }),
-    [budgetOverrunReasons, getValues, t],
-  );
-
   const budgetOverrunReasonsLoaded = budgetOverrunReasons.length > 0;
 
   useEffect(() => {
@@ -194,45 +144,6 @@ const ProjectFinancialSection: FC<IProjectFinancialSectionProps> = ({
 
   const currentPhase = watch('phase')?.value;
 
-  const validateMasterClass = useMemo(
-    () => ({
-      validate: {
-        isMasterClassValid: (masterClass?: IOption) => {
-          const phase = getValues('phase').value;
-          if (phasesRequiringClass.includes(phase) && !masterClass?.value) {
-            return t('validation.required', { field: t('validation.masterClass') });
-          }
-          return true;
-        },
-        // Restricted programmers (IO-756) must save the project in one of their own classes
-        isClassInRestrictedScope: (masterClass?: IOption) => {
-          if (!isRestricted) {
-            return true;
-          }
-          const selectedClass =
-            getValues('subClass')?.value || getValues('class')?.value || masterClass?.value;
-          return canEditClass(selectedClass) || t('validation.restrictedClass');
-        },
-      },
-    }),
-    [getValues, phasesRequiringClass, t, isRestricted, canEditClass],
-  );
-
-  const validateClass = useMemo(
-    () => ({
-      validate: {
-        isClassValid: (selectedClass?: IOption) => {
-          const phase = getValues('phase').value;
-          if (phasesRequiringClass.includes(phase) && !selectedClass?.value) {
-            return t('validation.required', { field: t('validation.class') });
-          }
-          return true;
-        },
-      },
-    }),
-    [getValues, phasesRequiringClass, t],
-  );
-
   const renderSelectField = (
     name: string,
     options: Option[],
@@ -240,7 +151,6 @@ const ProjectFinancialSection: FC<IProjectFinancialSectionProps> = ({
     shouldTranslate: boolean,
     userIsProjectManager?: boolean,
     required?: boolean,
-    rules?: { validate: Record<string, (_value?: IOption) => true | string> },
   ) => (
     <SelectField
       {...getFieldProps(name)}
@@ -248,7 +158,6 @@ const ProjectFinancialSection: FC<IProjectFinancialSectionProps> = ({
       size={size}
       shouldTranslate={shouldTranslate}
       required={required}
-      rules={rules}
       disabled={userIsProjectManager ? false : isInputDisabled}
       readOnly={isUserOnlyViewer}
       clearable
@@ -261,7 +170,6 @@ const ProjectFinancialSection: FC<IProjectFinancialSectionProps> = ({
       helperText={tooltip}
       hideLabel={hideLabel}
       allowZeroDecimals
-      rules={validateMaxLength(10, t)}
       disabled={isUserOnlyViewer}
     />
   );
@@ -278,7 +186,6 @@ const ProjectFinancialSection: FC<IProjectFinancialSectionProps> = ({
             false,
             false,
             phasesRequiringClass.includes(currentPhase),
-            validateMasterClass,
           )}
         </div>
       </div>
@@ -291,7 +198,6 @@ const ProjectFinancialSection: FC<IProjectFinancialSectionProps> = ({
             false,
             false,
             phasesRequiringClass.includes(currentPhase),
-            validateClass,
           )}
         </div>
         <div className="form-col-md">
@@ -331,10 +237,6 @@ const ProjectFinancialSection: FC<IProjectFinancialSectionProps> = ({
         fields={[
           {
             ...getFieldProps('costForecast'),
-            rules: {
-              ...validateMaxLength(15, t),
-              ...validateNumericString(t, { allowZeroDecimals: true }),
-            },
           },
           {
             ...getFieldProps('realizedCostCurrentYear'),
@@ -368,7 +270,6 @@ const ProjectFinancialSection: FC<IProjectFinancialSectionProps> = ({
           <SelectField
             {...getFieldProps('budgetOverrunReason')}
             options={budgetOverrunReasons}
-            rules={validateBudgetOverrunReason}
             size="full"
             disabled={isInputDisabled}
             readOnly={isUserOnlyViewer}
@@ -385,7 +286,6 @@ const ProjectFinancialSection: FC<IProjectFinancialSectionProps> = ({
         <div className="form-col-xxl">
           <TextAreaField
             {...getFieldProps('otherBudgetOverrunReason')}
-            rules={{ ...validateMaxLength(200, t), ...validateOtherReasonField }}
             disabled={isUserOnlyViewer || !isOtherBudgetOverrunReasonSelected}
           />
         </div>

@@ -1,10 +1,8 @@
 import { FormSectionTitle, SelectField } from '@/components/shared';
-import { FC, memo, useCallback, useMemo } from 'react';
+import { FC, memo, useMemo } from 'react';
 import { useOptions } from '@/hooks/useOptions';
 import { Control, UseFormGetValues, useWatch } from 'react-hook-form';
 import { IProjectForm } from '@/interfaces/formInterfaces';
-import { IOption } from '@/interfaces/common';
-import { useTranslation } from 'react-i18next';
 import { defaultFilter } from '@/utils/select';
 import { createProjectPhaseResolver } from '@/utils/projectValidationRules';
 
@@ -22,12 +20,9 @@ interface IProjectResponsiblePersonsSectionProps {
 const ProjectResponsiblePersonsSection: FC<IProjectResponsiblePersonsSectionProps> = ({
   control,
   getFieldProps,
-  getValues,
   isInputDisabled,
   isUserOnlyViewer,
 }) => {
-  const { t } = useTranslation();
-
   const responsiblePersons = useOptions('responsiblePersons');
   const phases = useOptions('phases');
   const programmers = useOptions('programmers');
@@ -49,38 +44,6 @@ const ProjectResponsiblePersonsSection: FC<IProjectResponsiblePersonsSectionProp
     name: 'phase',
   })?.value;
 
-  const validatePersonPlanning = useCallback(() => {
-    return {
-      validate: {
-        isResponsiblePersonValid: (personPlanning: IOption) => {
-          const phase = getValues('phase').value;
-
-          if (phasesThatNeedResponsiblePerson.includes(phase) && personPlanning.value === '') {
-            return t('validation.required', { field: t('validation.personPlanning') });
-          }
-
-          return true;
-        },
-      },
-    };
-  }, [getValues, phasesThatNeedResponsiblePerson, t]);
-
-  const validatePersonConstruction = useCallback(() => {
-    return {
-      validate: {
-        isResponsiblePersonValid: (personConstruction: IOption) => {
-          const phase = getValues('phase').value;
-
-          if (phasesThatNeedConstruction.includes(phase) && personConstruction.value === '') {
-            return t('validation.required', { field: t('validation.personConstruction') });
-          }
-
-          return true;
-        },
-      },
-    };
-  }, [getValues, phasesThatNeedConstruction, t]);
-
   return (
     <div className="w-full" id="basics-responsible-persons-section">
       <FormSectionTitle {...getFieldProps('responsiblePersons')} />
@@ -90,7 +53,6 @@ const ProjectResponsiblePersonsSection: FC<IProjectResponsiblePersonsSectionProp
             {...getFieldProps('personPlanning')}
             iconKey="person"
             options={responsiblePersons}
-            rules={validatePersonPlanning()}
             required={phasesThatNeedResponsiblePerson.includes(currentPhase)}
             shouldTranslate={false}
             readOnly={isUserOnlyViewer}
@@ -103,7 +65,6 @@ const ProjectResponsiblePersonsSection: FC<IProjectResponsiblePersonsSectionProp
             {...getFieldProps('personConstruction')}
             iconKey="person"
             options={responsiblePersons}
-            rules={validatePersonConstruction()}
             required={phasesThatNeedConstruction.includes(currentPhase)}
             shouldTranslate={false}
             readOnly={isUserOnlyViewer}
