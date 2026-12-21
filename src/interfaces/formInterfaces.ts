@@ -8,7 +8,6 @@ export enum FormField {
   Select,
   Text,
   Number,
-  HashTagsForm,
   Title,
   FieldSet,
   Date,
@@ -137,10 +136,6 @@ export interface IGroupForm {
   projectsForSubmit: Array<IOption>;
 }
 
-export interface IHashTagsForm {
-  hashTag: string;
-}
-
 export interface IProjectTalpaForm {
   id?: string;
   budgetItemNumber?: string;
@@ -190,14 +185,12 @@ export interface IConstructionHandoverFinalizingForm {
   staraProcurementReason: IOption | null;
 }
 
-export interface IAppForms
-  extends IProjectHeaderForm, IProjectForm, IProjectNoteForm, IHashTagsForm {}
+export interface IAppForms extends IProjectHeaderForm, IProjectForm, IProjectNoteForm {}
 
 export type HookFormControlType =
   | Control<FieldValues>
   | Control<IProjectForm>
   | Control<IProjectHeaderForm>
-  | Control<IHashTagsForm>
   | Control<ISearchForm>
   | Control<IGroupForm>
   | Control<IMyWorkloadEditFormValues>

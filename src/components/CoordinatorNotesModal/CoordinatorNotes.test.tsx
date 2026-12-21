@@ -159,6 +159,36 @@ describe('CoordinatorNotes', () => {
     expect(store.getState().notifications.map(({ title }) => title)).toEqual(['noteAddSuccess']);
   });
 
+  it('does not submit a whitespace-only coordinator note', async () => {
+    const { user } = await render();
+    const modal = await openModal(user);
+
+    await user.click(within(modal).getByRole('button', { name: 'addNewNote' }));
+    const dialog = await screen.findByRole('dialog');
+    const textarea = within(dialog).getByRole('textbox', { name: /note/ });
+    await user.type(textarea, '   ');
+    await user.click(within(dialog).getByRole('button', { name: 'addNote' }));
+
+    expect(dialog).toBeInTheDocument();
+    expect(textarea).toHaveAttribute('aria-invalid', 'true');
+    expect(textarea).toHaveAccessibleDescription('validation.required');
+    expect(within(dialog).getByText('validation.required')).toBeVisible();
+    expect(mockedAxios).not.toHaveBeenCalledWith(expect.objectContaining({ method: 'POST' }));
+
+    await user.clear(textarea);
+    await user.type(textarea, 'Valid note');
+    await waitFor(() => expect(textarea).toHaveAttribute('aria-invalid', 'false'));
+    expect(within(dialog).queryByText('validation.required')).not.toBeInTheDocument();
+    await user.click(within(dialog).getByRole('button', { name: 'addNote' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(mockedAxios).toHaveBeenCalledWith(
+      expect.objectContaining({
+        method: 'POST',
+        data: expect.objectContaining({ coordinatorNote: 'Valid note' }),
+      }),
+    );
+  });
+
   it('keeps the dialog open when adding a note fails', async () => {
     failPost = true;
     const { user, store } = await render();
