@@ -10,6 +10,7 @@ import { useSyncExternalStore } from 'react';
 import mockNoteImages from '@/mocks/mockNoteImages';
 
 vi.mock('react-i18next', async () => (await import('@/mocks/mockI18next')).default());
+vi.mock('@/utils/yupLocale', () => ({ requiredMessage: () => 'Note is required' }));
 
 const mockUseGetNotesByProjectQuery = vi.fn();
 const mockPostNoteTrigger = vi.fn();
@@ -218,6 +219,27 @@ describe('ProjectNotes', () => {
     await waitFor(() => expect(getByText(newContent)).toBeInTheDocument());
   });
 
+  it('rejects whitespace-only new notes and accepts corrected content', async () => {
+    const { user, getByRole, findByText } = await renderWithNotesLoaded();
+    const textarea = getByRole('textbox', { name: /writeNote/ });
+
+    await user.type(textarea, '   ');
+    await user.click(getByRole('button', { name: 'save' }));
+
+    await waitFor(() => expect(textarea).toHaveAttribute('aria-invalid', 'true'));
+    expect(await findByText('Note is required')).toBeVisible();
+    expect(mockPostNoteTrigger).not.toHaveBeenCalled();
+
+    await user.clear(textarea);
+    await user.type(textarea, 'Valid note');
+    await user.click(getByRole('button', { name: 'save' }));
+
+    await waitFor(() => expect(mockPostNoteTrigger).toHaveBeenCalledTimes(1));
+    expect(mockPostNoteTrigger).toHaveBeenCalledWith(
+      expect.objectContaining({ content: 'Valid note' }),
+    );
+  });
+
   it('can DELETE a note', async () => {
     const targetNote = mockNotes.data[0];
 
@@ -267,6 +289,32 @@ describe('ProjectNotes', () => {
       expect(getByText(editedContent)).toBeInTheDocument();
       expect(queryByText(targetNote.content)).toBeNull();
     });
+  });
+
+  it('does not PATCH a note with whitespace-only content', async () => {
+    const targetNote = mockNotes.data[1];
+    const { user, getByText, findByText, findByTestId } = await renderWithNotesLoaded();
+
+    const noteContainer = getByText(targetNote.content).closest('[data-testid="note-container"]');
+    if (!(noteContainer instanceof HTMLElement)) {
+      throw new Error('Note container not found');
+    }
+
+    await user.click(within(noteContainer).getByRole('button', { name: 'edit' }));
+
+    const textarea = await findByTestId('edit-note-textarea');
+    await user.clear(textarea);
+    await user.type(textarea, '   ');
+    await user.click(await findByTestId('edit-note-save'));
+
+    await waitFor(() => expect(textarea).toHaveAttribute('aria-invalid', 'true'));
+    expect(await findByText('Note is required')).toBeVisible();
+    expect(mockPatchNoteTrigger).not.toHaveBeenCalled();
+
+    await user.clear(textarea);
+    await user.type(textarea, 'Valid edit');
+    await user.click(await findByTestId('edit-note-save'));
+    await waitFor(() => expect(mockPatchNoteTrigger).toHaveBeenCalledTimes(1));
   });
 
   describe('Note attachments', () => {

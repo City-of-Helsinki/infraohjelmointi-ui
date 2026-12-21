@@ -45,6 +45,7 @@ const ProjectHeader: FC<IProjectHeaderProps> = ({ project }) => {
     watch,
     handleSubmit,
     getValues,
+    trigger,
   } = formMethods;
 
   const onSubmit: SubmitHandler<IProjectHeaderForm> = useCallback(
@@ -104,6 +105,7 @@ const ProjectHeader: FC<IProjectHeaderProps> = ({ project }) => {
           >
             <ProjectNameFields
               control={control}
+              trigger={trigger}
               isReadOnly={!!project && !canEditClass(project.projectClass)}
             />
             {projectHeaderPhaseString && (
