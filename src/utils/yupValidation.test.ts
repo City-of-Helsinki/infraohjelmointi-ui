@@ -23,6 +23,14 @@ describe('requiredText', () => {
   it('can be extended with additional validation', async () => {
     await expect(schema.max(3).validate('long', { strict: true })).rejects.toThrow();
   });
+
+  it('can use a custom required message', async () => {
+    await expect(
+      requiredText('groupForm.masterClass', 'Custom required message').validate('   ', {
+        strict: true,
+      }),
+    ).rejects.toThrow('Custom required message');
+  });
 });
 
 describe('requiredOption', () => {

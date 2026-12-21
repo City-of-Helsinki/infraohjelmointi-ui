@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { arrayHasValue } from '@/utils/common';
 import { ISearchForm } from '@/interfaces/formInterfaces';
 import { Control, Controller, UseFormGetValues, UseFormSetValue, useWatch } from 'react-hook-form';
+import { hkrIdSchema } from '@/forms/searchFormValidationSchema';
 import './styles.css';
 
 interface IHkrIdSearchState {
@@ -15,10 +16,12 @@ const HkrIdSearch = ({
   control,
   getValues,
   setValue,
+  setValidationSearchWord,
 }: {
   control: Control<ISearchForm>;
   getValues: UseFormGetValues<ISearchForm>;
   setValue: UseFormSetValue<ISearchForm>;
+  setValidationSearchWord: (value: string) => void;
 }) => {
   const { t } = useTranslation();
   const [searchState, setSearchState] = useState<IHkrIdSearchState>({
@@ -27,19 +30,18 @@ const HkrIdSearch = ({
   const { searchWord } = searchState;
   const withoutHkrId = useWatch({ control, name: 'withoutHkrId' });
   const errorText =
-    !withoutHkrId && searchWord.length > 5 ? t('validation.maxLength', { value: 5 }) : undefined;
-
-  const validateHkrId = (id: string) => {
-    return id && id.length < 6;
-  };
+    !withoutHkrId && !hkrIdSchema.isValidSync(searchWord)
+      ? t('validation.maxLength', { value: 5 })
+      : undefined;
 
   const handleSubmit = useCallback(
     (value: string, onChange: (...event: unknown[]) => void) => {
       if (getValues('withoutHkrId') || errorText) return;
       const formValue = getValues('hkrIds');
-      if (!arrayHasValue(formValue, value) && validateHkrId(value)) {
+      if (value && !arrayHasValue(formValue, value) && hkrIdSchema.isValidSync(value)) {
         const nextChange = [...formValue, value];
         onChange(nextChange);
+        setValidationSearchWord('');
         setSearchState((current) => {
           return {
             ...current,
@@ -49,7 +51,7 @@ const HkrIdSearch = ({
         });
       }
     },
-    [getValues, errorText],
+    [getValues, errorText, setValidationSearchWord],
   );
 
   const onSelectionDelete = useCallback(
@@ -71,11 +73,13 @@ const HkrIdSearch = ({
   );
 
   const handleSetSearchWord = useCallback(
-    (value: string) =>
+    (value: string) => {
+      setValidationSearchWord(value);
       setSearchState((current) => {
         return { ...current, searchWord: value };
-      }),
-    [],
+      });
+    },
+    [setValidationSearchWord],
   );
 
   return (
@@ -83,7 +87,6 @@ const HkrIdSearch = ({
       <Controller
         name="hkrIds"
         control={control}
-        rules={{ validate: () => !errorText || errorText }}
         render={({ field: { onChange, value } }) => (
           <>
             <HdsSearchInput
@@ -124,6 +127,7 @@ const HkrIdSearch = ({
               onChange={(event) => {
                 if (event.target.checked) {
                   setValue('hkrIds', [], { shouldDirty: true });
+                  setValidationSearchWord('');
                   setSearchState((current) => ({
                     ...current,
                     searchWord: '',

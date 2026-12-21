@@ -22,22 +22,46 @@ import {
   Select as HDSSelect,
   TextInput,
 } from 'hds-react';
-import { TFunction } from 'i18next';
-import { ChangeEvent, FC, FocusEvent, memo, useCallback, useEffect, useState } from 'react';
+import { FC, memo, useCallback, useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import styles from '../styles.module.css';
 import { formatBudgetEuro, parseCurrency, currencyToRequestValue } from '@/utils/currencyUtils';
 import { translateOption } from '@/utils/optionTranslation';
+import { requiredText } from '@/utils/yupValidation';
+import { yupResolver } from '@hookform/resolvers/yup';
+import { Controller, Resolver, useForm } from 'react-hook-form';
+import * as yup from 'yup';
 
-const getFieldError = (
-  t: TFunction<'translation'>,
-  submitAttempted: boolean,
-  value: string | undefined,
-) => {
-  if (!submitAttempted) return undefined;
-  if (value) return undefined;
-  return t('constructionHandoverForm.financingSection.requiredField');
-};
+const createFinancingValidationSchema = (requiredMessage: string) =>
+  yup.object({
+    financer: yup.string().defined().test('required', requiredMessage, Boolean),
+    budgetItem: yup
+      .string()
+      .defined()
+      .when('financer', {
+        is: 'KYMP',
+        then: (schema) => schema.test('required', requiredMessage, Boolean),
+      }),
+    projectNumber: yup
+      .string()
+      .defined()
+      .when('financer', {
+        is: 'KYMP',
+        then: () => requiredText('validation.projectNumber', requiredMessage),
+      }),
+    description: yup
+      .string()
+      .defined()
+      .when('financer', {
+        is: 'OTHER',
+        then: () => requiredText('validation.description', requiredMessage),
+      }),
+    budget: yup
+      .string()
+      .defined()
+      .test('valid-budget', requiredMessage, (value) => parseCurrency(value) !== null),
+    id: yup.string().defined(),
+  });
 
 const emptyDialogValues: FinancingRowValues = {
   financer: '',
@@ -110,109 +134,90 @@ const AddOrEditRowDialog: FC<FinancingDialogModifyProps> = ({
     label: translateOption(t, option.label),
   }));
   const { Header, Content, ActionButtons } = Dialog;
-  const [submitAttempted, setSubmitAttempted] = useState<boolean>(false);
-  const [dialogValues, setDialogValues] = useState<FinancingRowValues>(() =>
-    getInitialDialogValues(dialogState),
+  const validationSchema = useMemo(
+    () =>
+      createFinancingValidationSchema(t('constructionHandoverForm.financingSection.requiredField')),
+    [t],
   );
+  const formMethods = useForm<FinancingRowValues>({
+    defaultValues: getInitialDialogValues(dialogState),
+    mode: 'onSubmit',
+    reValidateMode: 'onChange',
+    resolver: yupResolver(validationSchema, { strict: true }) as Resolver<FinancingRowValues>,
+  });
+  const {
+    clearErrors,
+    control,
+    formState: { errors, submitCount },
+    getValues,
+    handleSubmit,
+    reset,
+    setValue,
+    trigger,
+    watch,
+  } = formMethods;
+  const financer = watch('financer');
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- render-phase setState breaks useSelector in React 18.2 (facebook/react#25565)
-    setDialogValues(getInitialDialogValues(dialogState));
-  }, [dialogState]);
+    reset(getInitialDialogValues(dialogState));
+  }, [dialogState, reset]);
 
-  const isOtherFinancingSelected = dialogValues.financer === 'OTHER';
-  const isKympFinancingSelected = dialogValues.financer === 'KYMP';
+  const isOtherFinancingSelected = financer === 'OTHER';
+  const isKympFinancingSelected = financer === 'KYMP';
 
-  const fieldError = (value: string | undefined) => getFieldError(t, submitAttempted, value);
-  const financerError = fieldError(dialogValues.financer);
-  const budgetItemError = fieldError(dialogValues.budgetItem);
-  const projectNumberError = fieldError(dialogValues.projectNumber);
-  const descriptionError = fieldError(dialogValues.description);
-  const budgetError = fieldError(dialogValues.budget);
+  const onSaveChange = useCallback(
+    async (values: FinancingRowValues) => {
+      const request = mapDialogValuesToRequest(values, project?.id);
 
-  const handleDialogFieldChange = useCallback(
-    (value: keyof FinancingRowValues, e: ChangeEvent<HTMLInputElement>) =>
-      setDialogValues((prev) => ({
-        ...prev,
-        [value]: e.target.value,
-      })),
-    [],
+      try {
+        const savedRow =
+          dialogState.mode === 'edit' && values.id
+            ? await patchConstructionHandoverFinancing({ id: values.id, request }).unwrap()
+            : await postConstructionHandoverFinancing(request).unwrap();
+
+        const savedRowId = getSavedRowId(savedRow);
+
+        onRowSaved(
+          {
+            ...values,
+            id: dialogState.mode === 'edit' ? values.id : (savedRowId ?? values.id),
+          },
+          dialogState.mode,
+        );
+
+        reset(emptyDialogValues);
+        handleClose();
+
+        dispatch(
+          notifySuccess({
+            message: dialogState.mode === 'edit' ? 'patchSuccess' : 'postSuccess',
+            title: dialogState.mode === 'edit' ? 'patchSuccess' : 'postSuccess',
+            type: 'toast',
+            duration: 1500,
+          }),
+        );
+      } catch {
+        dispatch(
+          notifyError({
+            message: dialogState.mode === 'edit' ? 'patchError' : 'postError',
+            title: dialogState.mode === 'edit' ? 'patchError' : 'postError',
+            type: 'toast',
+            duration: 1500,
+          }),
+        );
+      }
+    },
+    [
+      dialogState.mode,
+      dispatch,
+      handleClose,
+      onRowSaved,
+      patchConstructionHandoverFinancing,
+      postConstructionHandoverFinancing,
+      project?.id,
+      reset,
+    ],
   );
-
-  const onSaveChange = useCallback(async () => {
-    setSubmitAttempted(true);
-    const parsedBudget = parseCurrency(dialogValues.budget);
-
-    if (
-      !dialogValues.financer ||
-      (isKympFinancingSelected && !dialogValues.budgetItem) ||
-      (isKympFinancingSelected && !dialogValues.projectNumber) ||
-      parsedBudget === null ||
-      (isOtherFinancingSelected && !dialogValues.description)
-    ) {
-      return;
-    }
-
-    const request = mapDialogValuesToRequest(dialogValues, project?.id);
-
-    try {
-      const savedRow =
-        dialogState.mode === 'edit' && dialogValues.id
-          ? await patchConstructionHandoverFinancing({ id: dialogValues.id, request }).unwrap()
-          : await postConstructionHandoverFinancing(request).unwrap();
-
-      const savedRowId = getSavedRowId(savedRow);
-
-      onRowSaved(
-        {
-          ...dialogValues,
-          id: dialogState.mode === 'edit' ? dialogValues.id : (savedRowId ?? dialogValues.id),
-        },
-        dialogState.mode,
-      );
-
-      setDialogValues(emptyDialogValues);
-      setSubmitAttempted(false);
-      handleClose();
-
-      dispatch(
-        notifySuccess({
-          message: dialogState.mode === 'edit' ? 'patchSuccess' : 'postSuccess',
-          title: dialogState.mode === 'edit' ? 'patchSuccess' : 'postSuccess',
-          type: 'toast',
-          duration: 1500,
-        }),
-      );
-    } catch {
-      dispatch(
-        notifyError({
-          message: dialogState.mode === 'edit' ? 'patchError' : 'postError',
-          title: dialogState.mode === 'edit' ? 'patchError' : 'postError',
-          type: 'toast',
-          duration: 1500,
-        }),
-      );
-    }
-  }, [
-    dialogValues,
-    dialogState.mode,
-    dispatch,
-    handleClose,
-    isOtherFinancingSelected,
-    onRowSaved,
-    patchConstructionHandoverFinancing,
-    postConstructionHandoverFinancing,
-    project?.id,
-    isKympFinancingSelected,
-    setSubmitAttempted,
-  ]);
-
-  const onBudgetBlur = useCallback((e: FocusEvent<HTMLInputElement>) => {
-    setDialogValues((prev) => ({
-      ...prev,
-      budget: formatBudgetEuro(e.target.value),
-    }));
-  }, []);
 
   return (
     <Dialog
@@ -230,132 +235,169 @@ const AddOrEditRowDialog: FC<FinancingDialogModifyProps> = ({
       />
       <Content className={styles.financingDialogContent}>
         <div data-testid="financing-dialog-financer-input">
-          <HDSSelect
-            id="financing-dialog-financer-select"
-            options={financingPartyOptions}
-            value={
-              dialogValues.financer
-                ? financingPartyOptions.filter((option) => option.value === dialogValues.financer)
-                : []
-            }
-            onChange={(_, clickedOption) => {
-              const selectedFinancingParty = clickedOption?.value ?? '';
+          <Controller
+            name="financer"
+            control={control}
+            render={({ field }) => (
+              <HDSSelect
+                id="financing-dialog-financer-select"
+                options={financingPartyOptions}
+                value={
+                  field.value
+                    ? financingPartyOptions.filter((option) => option.value === field.value)
+                    : []
+                }
+                onChange={(_, clickedOption) => {
+                  const selectedFinancingParty = clickedOption?.value ?? '';
+                  const currentDescription = getValues('description');
 
-              setDialogValues((prev) => ({
-                ...prev,
-                financer: selectedFinancingParty,
-                ...(selectedFinancingParty === 'KYMP'
-                  ? {
-                      description: '',
-                      budgetItem: project?.typeQualifier?.id ?? '',
-                      projectNumber: project?.sapProject ?? '',
-                      budget: formatBudgetEuro(project?.budget ?? '0'),
-                    }
-                  : {
-                      description:
-                        selectedFinancingParty === 'OTHER' ? (prev.description ?? '') : '',
-                      budgetItem: '',
-                      projectNumber: '',
-                      budget: '',
-                    }),
-              }));
-            }}
-            invalid={financerError !== undefined}
-            required
-            texts={{
-              label: t('constructionHandoverForm.financingSection.label.financer'),
-              error: financerError,
-              placeholder: t('choose'),
-            }}
+                  field.onChange(selectedFinancingParty);
+                  setValue(
+                    'description',
+                    selectedFinancingParty === 'OTHER' ? currentDescription : '',
+                    { shouldDirty: true },
+                  );
+                  setValue(
+                    'budgetItem',
+                    selectedFinancingParty === 'KYMP' ? (project?.typeQualifier?.id ?? '') : '',
+                    { shouldDirty: true },
+                  );
+                  setValue(
+                    'projectNumber',
+                    selectedFinancingParty === 'KYMP' ? (project?.sapProject ?? '') : '',
+                    { shouldDirty: true },
+                  );
+                  setValue(
+                    'budget',
+                    selectedFinancingParty === 'KYMP'
+                      ? formatBudgetEuro(project?.budget ?? '0')
+                      : '',
+                    { shouldDirty: true },
+                  );
+                  if (submitCount > 0) void trigger();
+                }}
+                onBlur={field.onBlur}
+                invalid={Boolean(errors.financer)}
+                required
+                texts={{
+                  label: t('constructionHandoverForm.financingSection.label.financer'),
+                  error: errors.financer?.message,
+                  placeholder: t('choose'),
+                }}
+              />
+            )}
           />
         </div>
         {isKympFinancingSelected && (
           <div data-testid="financing-dialog-budget-item-select">
-            <HDSSelect
-              id="financing-dialog-budget-item-select"
-              options={budgetItemOptions}
-              value={
-                dialogValues.budgetItem
-                  ? budgetItemOptions.filter((option) => option.value === dialogValues.budgetItem)
-                  : []
-              }
-              onChange={(_, clickedOption) => {
-                setDialogValues((prev) => ({
-                  ...prev,
-                  budgetItem: clickedOption?.value ?? '',
-                }));
-              }}
-              invalid={budgetItemError !== undefined}
-              required
-              texts={{
-                label: t('constructionHandoverForm.financingSection.label.budgetItem'),
-                error: budgetItemError,
-                placeholder: t('choose'),
-              }}
+            <Controller
+              name="budgetItem"
+              control={control}
+              render={({ field }) => (
+                <HDSSelect
+                  id="financing-dialog-budget-item-select"
+                  options={budgetItemOptions}
+                  value={
+                    field.value
+                      ? budgetItemOptions.filter((option) => option.value === field.value)
+                      : []
+                  }
+                  onChange={(_, clickedOption) => field.onChange(clickedOption?.value ?? '')}
+                  onBlur={field.onBlur}
+                  invalid={Boolean(errors.budgetItem)}
+                  required
+                  texts={{
+                    label: t('constructionHandoverForm.financingSection.label.budgetItem'),
+                    error: errors.budgetItem?.message,
+                    placeholder: t('choose'),
+                  }}
+                />
+              )}
             />
           </div>
         )}
         {isKympFinancingSelected && (
           <>
-            <TextInput
-              className={styles.financingDialogInput}
-              id="financing-dialog-project-number-input"
-              label={t('constructionHandoverForm.financingSection.label.projectNumber')}
-              value={dialogValues.projectNumber}
-              onChange={(e) => handleDialogFieldChange('projectNumber', e)}
-              data-testid="financing-dialog-project-number-input"
-              errorText={projectNumberError}
-              invalid={projectNumberError !== undefined}
-              required
-            />
-            {dialogState.mode === 'edit' &&
-              dialogValues.financer === 'KYMP' &&
-              !dialogValues.projectNumber && (
-                <Notification
-                  label=""
-                  type="alert"
-                  position="inline"
-                  data-testid="financing-project-number-warning"
-                >
-                  {t('constructionHandoverForm.financingSection.projectNumberWarning')}
-                </Notification>
+            <Controller
+              name="projectNumber"
+              control={control}
+              render={({ field }) => (
+                <TextInput
+                  className={styles.financingDialogInput}
+                  id="financing-dialog-project-number-input"
+                  label={t('constructionHandoverForm.financingSection.label.projectNumber')}
+                  value={field.value ?? ''}
+                  onChange={field.onChange}
+                  onBlur={field.onBlur}
+                  data-testid="financing-dialog-project-number-input"
+                  errorText={errors.projectNumber?.message}
+                  invalid={Boolean(errors.projectNumber)}
+                  required
+                />
               )}
+            />
+            {dialogState.mode === 'edit' && financer === 'KYMP' && !watch('projectNumber') && (
+              <Notification
+                label=""
+                type="alert"
+                position="inline"
+                data-testid="financing-project-number-warning"
+              >
+                {t('constructionHandoverForm.financingSection.projectNumberWarning')}
+              </Notification>
+            )}
           </>
         )}
         {isOtherFinancingSelected && (
-          <TextInput
-            className={styles.financingDialogInput}
-            id="financing-dialog-description-input"
-            label={t('constructionHandoverForm.description')}
-            value={dialogValues.description ?? ''}
-            onChange={(e) => handleDialogFieldChange('description', e)}
-            data-testid="financing-dialog-description-input"
-            errorText={descriptionError}
-            invalid={descriptionError !== undefined}
-            required
+          <Controller
+            name="description"
+            control={control}
+            render={({ field }) => (
+              <TextInput
+                className={styles.financingDialogInput}
+                id="financing-dialog-description-input"
+                label={t('constructionHandoverForm.description')}
+                value={field.value ?? ''}
+                onChange={field.onChange}
+                onBlur={field.onBlur}
+                data-testid="financing-dialog-description-input"
+                errorText={errors.description?.message}
+                invalid={Boolean(errors.description)}
+                required
+              />
+            )}
           />
         )}
-        <TextInput
-          className={styles.financingDialogInput}
-          id="financing-dialog-budget-input"
-          label={t('constructionHandoverForm.financingSection.label.budget')}
-          value={dialogValues.budget}
-          onChange={(e) => handleDialogFieldChange('budget', e)}
-          onBlur={onBudgetBlur}
-          data-testid="financing-dialog-budget-input"
-          errorText={budgetError}
-          invalid={budgetError !== undefined}
-          required
+        <Controller
+          name="budget"
+          control={control}
+          render={({ field }) => (
+            <TextInput
+              className={styles.financingDialogInput}
+              id="financing-dialog-budget-input"
+              label={t('constructionHandoverForm.financingSection.label.budget')}
+              value={field.value ?? ''}
+              onChange={field.onChange}
+              onBlur={() => {
+                field.onBlur();
+                field.onChange(formatBudgetEuro(field.value));
+              }}
+              data-testid="financing-dialog-budget-input"
+              errorText={errors.budget?.message}
+              invalid={Boolean(errors.budget)}
+              required
+            />
+          )}
         />
       </Content>
       <ActionButtons>
-        <Button onClick={onSaveChange} data-testid="submit-financing-row-button">
+        <Button onClick={handleSubmit(onSaveChange)} data-testid="submit-financing-row-button">
           {t('save')}
         </Button>
         <Button
           onClick={() => {
+            clearErrors();
             handleClose();
-            setSubmitAttempted(false);
           }}
           variant={ButtonVariant.Secondary}
         >

@@ -328,6 +328,27 @@ describe('MyWorkloadEditDialog', () => {
     expect(mockPatchProject).not.toHaveBeenCalled();
   });
 
+  it.each([
+    ['planning', 'planningCostForecast', 'myWorkloadView.table.costEstimate'],
+    ['planning', 'planningWorkQuantity', 'myWorkloadView.table.workQuantity'],
+    ['construction', 'constructionCostForecast', 'myWorkloadView.table.costEstimate'],
+    ['construction', 'constructionWorkQuantity', 'myWorkloadView.table.workQuantity'],
+  ] as const)('preserves zero-decimal values for %s %s', async (viewType, field, label) => {
+    const { user, getByRole, getByLabelText } = renderDialog(viewType);
+
+    fireEvent.change(getByLabelText(new RegExp(`^${label}`)), {
+      target: { value: '301.00' },
+    });
+
+    await user.click(getByRole('button', { name: 'save' }));
+
+    await waitFor(() => {
+      expect(mockPatchProject).toHaveBeenCalledWith(
+        expect.objectContaining({ data: expect.objectContaining({ [field]: '301.00' }) }),
+      );
+    });
+  });
+
   it('submits planning payload and maps response values back to onSave', async () => {
     mockPatchProject.mockReturnValueOnce({
       unwrap: () =>
