@@ -37,6 +37,7 @@ import * as projectApiHooks from '@/api/projectApi';
 import { mockUser } from '@/mocks/mockUsers';
 import { AppStore } from '@/store';
 import { IPerson } from '@/interfaces/personsInterfaces';
+import { IUser } from '@/interfaces/userInterfaces';
 import { mockAllSapCostsProject } from '@/mocks/mockSapCosts';
 import { moveBudgetBackwards, moveBudgetForwards } from './financesUtils';
 import * as userRoleHelpers from '@/utils/userRoleHelpers';
@@ -68,10 +69,12 @@ const render = async (
     project = mockProject.data,
     mode = 'edit',
     hashTags = mockHashTags.data,
+    user = mockUser.data,
   }: {
     project?: IProject;
     mode?: 'edit' | 'new';
     hashTags?: IHashTagsResponse | null;
+    user?: IUser;
   } = {
     project: mockProject.data,
     mode: 'edit',
@@ -114,7 +117,7 @@ const render = async (
             isSaving: false,
             mode,
           },
-          auth: { user: mockUser.data, error: null },
+          auth: { user, error: null },
           lists: {
             phases: mockProjectPhases.data,
             types: mockProjectTypes.data,
@@ -289,6 +292,33 @@ describe('projectForm', () => {
     expect(within(await findByTestId('sapProject')).getByRole('textbox').tagName).toBe('INPUT');
     expect(await findByTestId('programmed-0')).toBeEnabled();
   });
+
+  it.each([
+    { classIds: ['test-sub-class-1'], canEdit: true },
+    { classIds: ['another-class'], canEdit: false },
+    { classIds: [], canEdit: false },
+  ])(
+    'uses the restricted programmer class assignments for edit access: $classIds',
+    async ({ classIds, canEdit }) => {
+      const user = {
+        ...mockUser.data,
+        is_restricted_programmer: true,
+        restricted_class_ids: classIds,
+      };
+      const { findByTestId, queryByTestId } = await render({ user });
+
+      const form = await findByTestId('project-form');
+      if (canEdit) {
+        expect(form).not.toHaveClass('viewer-only-project-form');
+        expect(await findByTestId('submit-project-button')).toBeInTheDocument();
+        expect(within(await findByTestId('masterClass')).getByRole('combobox')).toBeEnabled();
+      } else {
+        expect(form).toHaveClass('viewer-only-project-form');
+        expect(queryByTestId('submit-project-button')).not.toBeInTheDocument();
+        expect(within(await findByTestId('masterClass')).getByRole('textbox')).toBeDisabled();
+      }
+    },
+  );
 
   it('fills the fields with existing project data', async () => {
     const { findByDisplayValue, findByText, findAllByText, findByTestId } = await render();
@@ -1484,7 +1514,16 @@ describe('projectForm', () => {
     });
 
     it('selecting budget overrun reason other than otherReason disables and clears otherBudgetOverrunReason field', async () => {
-      const { user } = await render();
+      const otherReason = mockBudgetOverrunReasons.data.find(
+        (reason) => reason.value === 'otherReason',
+      )!;
+      const { user } = await render({
+        project: {
+          ...mockProject.data,
+          budgetOverrunReason: otherReason,
+          otherBudgetOverrunReason: 'Previous reason',
+        },
+      });
 
       const otherBudgetOverrunReasonField = await screen.findByRole('textbox', {
         name: getFormField('otherBudgetOverrunReason'),
@@ -1493,11 +1532,10 @@ describe('projectForm', () => {
         name: /budgetOverrunReason/i,
       });
 
-      await user.click(budgetOverrunReasonSelect);
-      await user.click(await screen.findByText('otherReason'));
-
+      expect(otherBudgetOverrunReasonField).toBeEnabled();
+      expect(otherBudgetOverrunReasonField).toHaveValue('Previous reason');
+      await user.clear(otherBudgetOverrunReasonField);
       await user.type(otherBudgetOverrunReasonField, 'Some reason');
-      expect(otherBudgetOverrunReasonField).toHaveValue('Some reason');
 
       await user.click(budgetOverrunReasonSelect);
       await user.click(await screen.findByText('earlierSchedule'));

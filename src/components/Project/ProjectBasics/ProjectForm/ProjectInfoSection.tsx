@@ -7,7 +7,6 @@ import { Control, UseFormGetValues, UseFormWatch } from 'react-hook-form';
 import { IProjectForm } from '@/interfaces/formInterfaces';
 import { useTranslation } from 'react-i18next';
 import { ProjectHashTags } from './ProjectHashTags';
-import { validateMaxLength, validateRequired, validateRequiredSelect } from '@/utils/validation';
 import { useAppSelector } from '@/hooks/common';
 import { selectProjectMode } from '@/reducers/projectSlice';
 
@@ -51,25 +50,19 @@ const ProjectInfoSection: FC<IProjectInfoSectionProps> = ({
       <div className="form-row">
         <div className="form-col-xl">
           {projectMode === 'new' && (
-            <TextField
-              {...getFieldProps('name')}
-              disabled={isUserOnlyViewer}
-              rules={{ ...validateMaxLength(200, t), ...validateRequired('name', t) }}
-            />
+            <TextField {...getFieldProps('name')} required disabled={isUserOnlyViewer} />
           )}
           <SelectField
             {...getFieldProps('type')}
             options={types}
             disabled={isInputDisabled}
             required
-            rules={validateRequiredSelect('type', t)}
             readOnly={isUserOnlyViewer}
           />
         </div>
         <div className="form-col-xl">
           <NumericTextField
             {...getFieldProps('hkrId')}
-            rules={validateMaxLength(5, t)}
             disabled={isInputDisabled || isUserOnlyViewer}
             stripLeadingZeros={false}
           />
@@ -81,7 +74,6 @@ const ProjectInfoSection: FC<IProjectInfoSectionProps> = ({
             {...getFieldProps('typeQualifier')}
             options={typeQualifiers}
             required
-            rules={validateRequiredSelect('typeQualifier', t)}
             readOnly={isUserOnlyViewer}
           />
         </div>
@@ -89,7 +81,6 @@ const ProjectInfoSection: FC<IProjectInfoSectionProps> = ({
           <TextField
             {...getFieldProps('sapProject')}
             control={control}
-            rules={validateMaxLength(15, t)}
             disabled={isInputDisabled || isUserOnlyViewer}
           />
         </div>
@@ -100,7 +91,7 @@ const ProjectInfoSection: FC<IProjectInfoSectionProps> = ({
             testId="project-form-description"
             {...getFieldProps('description')}
             size="l"
-            rules={{ ...validateMaxLength(1000, t), ...validateRequired('description', t) }}
+            required
             disabled={isUserOnlyViewer}
           />
         </div>
@@ -109,11 +100,7 @@ const ProjectInfoSection: FC<IProjectInfoSectionProps> = ({
         <>
           <div className="form-row">
             <div className="form-col-xl">
-              <TextField
-                {...getFieldProps('address')}
-                disabled={isUserOnlyViewer}
-                rules={{ ...validateRequired('address', t) }}
-              />
+              <TextField {...getFieldProps('address')} required disabled={isUserOnlyViewer} />
             </div>
           </div>
           <div className="form-row">

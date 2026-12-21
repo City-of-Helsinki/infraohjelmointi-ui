@@ -62,22 +62,23 @@ const readBackendFieldMessage = (fieldError: unknown): string => {
 };
 
 const ProjectForm = ({ project }: IProjectFormProps) => {
+  const user = useAppSelector(selectUser);
+  const projectMode = useAppSelector(selectProjectMode);
+  const { isRestricted, canEditClass } = useRestrictedClassAccess();
+  const isOnlyViewer =
+    isUserOnlyViewer(user) || (projectMode === 'edit' && !canEditClass(project?.projectClass));
+  const isUserProjectManagerCheck = useMemo(() => isUserOnlyProjectManager(user), [user]);
   const { formMethods, classOptions, locationOptions, selectedMasterClassName, useWatchField } =
-    useProjectForm(project);
+    useProjectForm(project, {
+      isUserOnlyProjectManager: isUserProjectManagerCheck,
+      isRestricted,
+      canEditClass,
+    });
   const dispatch = useAppDispatch();
   const navigate = useNavigate();
   const [postProject] = usePostProjectMutation();
   const [patchProject] = usePatchProjectMutation();
   const confirmPwLink = usePwLinkConfirmation();
-
-  const user = useAppSelector(selectUser);
-  const projectMode = useAppSelector(selectProjectMode);
-
-  const { canEditClass } = useRestrictedClassAccess();
-
-  // Restricted programmers (IO-756) can only view projects outside their own classes
-  const isOnlyViewer =
-    isUserOnlyViewer(user) || (projectMode === 'edit' && !canEditClass(project?.projectClass));
 
   const [newProjectId, setNewProjectId] = useState('');
   const formRef = useRef<HTMLFormElement | null>(null);
@@ -585,8 +586,6 @@ const ProjectForm = ({ project }: IProjectFormProps) => {
     [selectedMasterClassName, user],
   );
 
-  const isUserProjectManagerCheck = useMemo(() => isUserOnlyProjectManager(user), [user]);
-
   return (
     <form
       ref={formRef}
@@ -611,11 +610,7 @@ const ProjectForm = ({ project }: IProjectFormProps) => {
         isUserOnlyViewer={isOnlyViewer}
       />
       {/* SECTION 3 - SCHEDULE */}
-      <ProjectScheduleSection
-        {...formProps}
-        isUserOnlyProjectManager={isUserProjectManagerCheck}
-        isUserOnlyViewer={isOnlyViewer}
-      />
+      <ProjectScheduleSection {...formProps} isUserOnlyViewer={isOnlyViewer} />
       {/* SECTION 4 - FINANCIALS */}
       <ProjectFinancialSection
         {...formProps}
