@@ -33,7 +33,8 @@ const Search = () => {
 
   const navigate = useNavigate();
 
-  const { formMethods, submitDisabled, classOptions, locationOptions } = useSearchForm();
+  const { formMethods, submitDisabled, classOptions, locationOptions, setHkrIdSearchWord } =
+    useSearchForm();
 
   const { handleSubmit, getValues, setValue, control } = formMethods;
 
@@ -106,7 +107,12 @@ const Search = () => {
               <CheckboxField {...formProps('programmedYes')} />
               <CheckboxField {...formProps('programmedNo')} />
             </Fieldset>
-            <HkrIdSearch control={control} getValues={getValues} setValue={setValue} />
+            <HkrIdSearch
+              control={control}
+              getValues={getValues}
+              setValue={setValue}
+              setValidationSearchWord={setHkrIdSearchWord}
+            />
             <SelectField
               {...formProps('programmedYearMin')}
               options={programmedYearMin}

@@ -11,9 +11,15 @@ import {
 } from '@/api/listsApi';
 import { notifyError, notifySuccess } from '@/reducers/notificationSlice';
 import { Button, ButtonVariant, Dialog, TextInput } from 'hds-react';
-import { TFunction } from 'i18next';
-import { ChangeEvent, FC, memo, useCallback, useState } from 'react';
+import { FC, memo, useCallback, useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
+import { requiredText } from '@/utils/yupValidation';
+import { yupResolver } from '@hookform/resolvers/yup';
+import { Controller, Resolver, useForm } from 'react-hook-form';
+import * as yup from 'yup';
+
+const createRequiredTextSchema = (message: string) =>
+  requiredText('adminFunctions.menus.requiredField', message);
 
 interface ModifyMenuItemDialogProps {
   dialogState: DialogState;
@@ -21,15 +27,9 @@ interface ModifyMenuItemDialogProps {
   dialogMessages: MenuItemDialogMessages;
 }
 
-const getFieldError = (
-  t: TFunction<'translation'>,
-  submitAttempted: boolean,
-  value: string | undefined,
-) => {
-  if (!submitAttempted) return undefined;
-  if (value) return undefined;
-  return t('adminFunctions.menus.requiredField');
-};
+interface IMenuItemFormValues {
+  value: string;
+}
 
 const AddOrEditMenuItemDialog: FC<ModifyMenuItemDialogProps> = ({
   handleClose,
@@ -41,75 +41,86 @@ const AddOrEditMenuItemDialog: FC<ModifyMenuItemDialogProps> = ({
   const [patchMenuListItem] = usePatchMenuListItemMutation();
   const [postMenuListItem] = usePostMenuListItemMutation();
   const { Header, Content, ActionButtons } = Dialog;
-  const [menuItemName, setMenuItemName] = useState<string>(dialogState.value);
-  const [submitAttempted, setSubmitAttempted] = useState<boolean>(false);
-  const [prevDialogState, setPrevDialogState] = useState(dialogState);
   const editableItemId = dialogState.menuItemId;
-
-  if (prevDialogState !== dialogState) {
-    setPrevDialogState(dialogState);
-    setMenuItemName(dialogState.value);
-  }
-
-  const onSetMenuItemName = useCallback(
-    (e: ChangeEvent<HTMLInputElement>) => setMenuItemName(e.target.value),
-    [],
+  const requiredMessage = t('adminFunctions.menus.requiredField');
+  const maxLengthMessage = t('validation.maxLength', { value: 200 });
+  const validationSchema = useMemo(
+    () =>
+      yup.object({ value: createRequiredTextSchema(requiredMessage).max(200, maxLengthMessage) }),
+    [requiredMessage, maxLengthMessage],
   );
+  const {
+    control,
+    clearErrors,
+    formState: { errors },
+    handleSubmit,
+    reset,
+  } = useForm<IMenuItemFormValues>({
+    defaultValues: { value: dialogState.value },
+    mode: 'onSubmit',
+    reValidateMode: 'onChange',
+    resolver: yupResolver(validationSchema, { strict: true }) as Resolver<IMenuItemFormValues>,
+  });
 
-  const onSaveMenuItemChange = useCallback(async () => {
-    setSubmitAttempted(true);
-    if (!menuItemName || !dialogState.listType) return;
-    try {
-      if (dialogState.mode === 'edit') {
-        await patchMenuListItem({
-          request: { value: menuItemName },
-          path: dialogState.path,
-          id: editableItemId,
-          listType: dialogState.listType,
-        }).unwrap();
-      } else {
-        await postMenuListItem({
-          request: { value: menuItemName },
-          path: dialogState.path,
-          listType: dialogState.listType,
-        }).unwrap();
+  useEffect(() => {
+    reset({ value: dialogState.value });
+  }, [dialogState, reset]);
+
+  const onSaveMenuItemChange = useCallback(
+    async ({ value }: IMenuItemFormValues) => {
+      if (!dialogState.listType) return;
+      try {
+        if (dialogState.mode === 'edit') {
+          await patchMenuListItem({
+            request: { value },
+            path: dialogState.path,
+            id: editableItemId,
+            listType: dialogState.listType,
+          }).unwrap();
+        } else {
+          await postMenuListItem({
+            request: { value },
+            path: dialogState.path,
+            listType: dialogState.listType,
+          }).unwrap();
+        }
+        reset({ value: '' });
+        handleClose();
+
+        dispatch(
+          notifySuccess({
+            message: dialogMessages.submitSuccessMessage,
+            title: dialogMessages.submitSuccessTitle,
+            type: 'toast',
+            duration: 1500,
+          }),
+        );
+      } catch {
+        dispatch(
+          notifyError({
+            message: dialogMessages.submitError,
+            title: dialogMessages.submitError,
+            type: 'toast',
+            duration: 1500,
+          }),
+        );
       }
-      setMenuItemName('');
-      setSubmitAttempted(false);
-      handleClose();
-
-      dispatch(
-        notifySuccess({
-          message: dialogMessages.submitSuccessMessage,
-          title: dialogMessages.submitSuccessTitle,
-          type: 'toast',
-          duration: 1500,
-        }),
-      );
-    } catch {
-      dispatch(
-        notifyError({
-          message: dialogMessages.submitError,
-          title: dialogMessages.submitError,
-          type: 'toast',
-          duration: 1500,
-        }),
-      );
-    }
-  }, [
-    menuItemName,
-    dialogState.path,
-    dispatch,
-    patchMenuListItem,
-    postMenuListItem,
-    handleClose,
-    dialogMessages.submitError,
-    dialogMessages.submitSuccessTitle,
-    dialogMessages.submitSuccessMessage,
-    dialogState.mode,
-    editableItemId,
-    dialogState.listType,
-  ]);
+    },
+    [
+      dialogState.path,
+      dialogState.mode,
+      dialogState.listType,
+      dispatch,
+      patchMenuListItem,
+      postMenuListItem,
+      handleClose,
+      dialogMessages.submitError,
+      dialogMessages.submitSuccessTitle,
+      dialogMessages.submitSuccessMessage,
+      editableItemId,
+      reset,
+    ],
+  );
 
   return (
     <Dialog
@@ -122,25 +133,32 @@ const AddOrEditMenuItemDialog: FC<ModifyMenuItemDialogProps> = ({
     >
       <Header id={dialogMessages.titleId} title={dialogMessages.dialogHeader} />
       <Content>
-        <TextInput
-          id={`${dialogMessages.dialogInputId}-value`}
-          label={t(`adminFunctions.menus.inputLabel.value.${dialogState.mode}`)}
-          value={menuItemName}
-          onChange={onSetMenuItemName}
-          data-testid={`${dialogMessages.dialogInputId}-value`}
-          errorText={getFieldError(t, submitAttempted, menuItemName)}
-          invalid={getFieldError(t, submitAttempted, menuItemName) !== undefined}
-          required
+        <Controller
+          name="value"
+          control={control}
+          render={({ field }) => (
+            <TextInput
+              id={`${dialogMessages.dialogInputId}-value`}
+              label={t(`adminFunctions.menus.inputLabel.value.${dialogState.mode}`)}
+              value={field.value}
+              onChange={field.onChange}
+              onBlur={field.onBlur}
+              data-testid={`${dialogMessages.dialogInputId}-value`}
+              errorText={errors.value?.message}
+              invalid={Boolean(errors.value)}
+              required
+            />
+          )}
         />
       </Content>
       <ActionButtons>
-        <Button onClick={onSaveMenuItemChange} data-testid="submit-menu-item-button">
+        <Button onClick={handleSubmit(onSaveMenuItemChange)} data-testid="submit-menu-item-button">
           {t('save')}
         </Button>
         <Button
           onClick={() => {
+            clearErrors();
             handleClose();
-            setSubmitAttempted(false);
           }}
           variant={ButtonVariant.Secondary}
         >
@@ -183,97 +201,109 @@ const PersonTypeMenuItemDialog: FC<ModifyMenuItemDialogProps> = ({
   const [postMenuListItem] = usePostMenuListItemMutation();
   const { Header, Content, ActionButtons } = Dialog;
   const isResponsiblePersonDialog = dialogState.listType === 'responsiblePersonsRaw';
-  const [submitAttempted, setSubmitAttempted] = useState<boolean>(false);
+  const requiredMessage = t('adminFunctions.menus.requiredField');
   const editableItemId = dialogState.menuItemId;
-  const [personTypeDialogValues, setPersonTypeDialogValues] = useState<PersonTypeDialogValues>(() =>
-    getPersonTypeDialogValues(dialogState, isResponsiblePersonDialog),
+  const personTypeSchema = useMemo(
+    () =>
+      yup.object({
+        firstName: createRequiredTextSchema(requiredMessage),
+        lastName: createRequiredTextSchema(requiredMessage),
+        ...(isResponsiblePersonDialog && {
+          email: createRequiredTextSchema(requiredMessage),
+          phone: createRequiredTextSchema(requiredMessage),
+          title: createRequiredTextSchema(requiredMessage),
+        }),
+      }),
+    [isResponsiblePersonDialog, requiredMessage],
   );
-  const [prevDialogState, setPrevDialogState] = useState(dialogState);
+  const {
+    control,
+    clearErrors,
+    formState: { errors },
+    handleSubmit,
+    reset,
+  } = useForm<PersonTypeDialogValues>({
+    defaultValues: getPersonTypeDialogValues(dialogState, isResponsiblePersonDialog),
+    mode: 'onSubmit',
+    reValidateMode: 'onChange',
+    resolver: yupResolver(personTypeSchema, { strict: true }) as Resolver<PersonTypeDialogValues>,
+  });
 
-  if (prevDialogState !== dialogState) {
-    setPrevDialogState(dialogState);
-    setPersonTypeDialogValues(getPersonTypeDialogValues(dialogState, isResponsiblePersonDialog));
-  }
+  useEffect(() => {
+    reset(getPersonTypeDialogValues(dialogState, isResponsiblePersonDialog));
+  }, [dialogState, isResponsiblePersonDialog, reset]);
 
-  const onSetMenuItemName = useCallback(
-    (value: keyof PersonTypeDialogValues, e: ChangeEvent<HTMLInputElement>) =>
-      setPersonTypeDialogValues((prev) => ({
-        ...prev,
-        [value]: e.target.value,
-      })),
-    [],
-  );
+  const onSaveMenuItemChange = useCallback(
+    async (values: PersonTypeDialogValues) => {
+      if (!dialogState.listType) return;
 
-  const onSaveMenuItemChange = useCallback(async () => {
-    setSubmitAttempted(true);
-    if (!Object.values(personTypeDialogValues).every(Boolean) || !dialogState.listType) return;
+      const baseRequest = {
+        firstName: values.firstName,
+        lastName: values.lastName,
+      };
 
-    const baseRequest = {
-      firstName: personTypeDialogValues.firstName,
-      lastName: personTypeDialogValues.lastName,
-    };
+      const fullRequest = isResponsiblePersonDialog
+        ? {
+            ...baseRequest,
+            email: values.email,
+            phone: values.phone,
+            title: values.title,
+          }
+        : baseRequest;
 
-    const fullRequest = isResponsiblePersonDialog
-      ? {
-          ...baseRequest,
-          email: personTypeDialogValues.email,
-          phone: personTypeDialogValues.phone,
-          title: personTypeDialogValues.title,
+      try {
+        if (dialogState.mode === 'edit') {
+          await patchMenuListItem({
+            request: fullRequest,
+            id: editableItemId,
+            path: dialogState.path,
+            listType: dialogState.listType,
+          }).unwrap();
+        } else {
+          await postMenuListItem({
+            request: fullRequest,
+            path: dialogState.path,
+            listType: dialogState.listType,
+          }).unwrap();
         }
-      : baseRequest;
+        reset(emptyPersonTypeDialogValues);
+        handleClose();
 
-    try {
-      if (dialogState.mode === 'edit') {
-        await patchMenuListItem({
-          request: fullRequest,
-          id: editableItemId,
-          path: dialogState.path,
-          listType: dialogState.listType,
-        }).unwrap();
-      } else {
-        await postMenuListItem({
-          request: fullRequest,
-          path: dialogState.path,
-          listType: dialogState.listType,
-        }).unwrap();
+        dispatch(
+          notifySuccess({
+            message: dialogMessages.submitSuccessMessage,
+            title: dialogMessages.submitSuccessTitle,
+            type: 'toast',
+            duration: 1500,
+          }),
+        );
+      } catch {
+        dispatch(
+          notifyError({
+            message: dialogMessages.submitError,
+            title: dialogMessages.submitError,
+            type: 'toast',
+            duration: 1500,
+          }),
+        );
       }
-      setPersonTypeDialogValues(emptyPersonTypeDialogValues);
-      setSubmitAttempted(false);
-      handleClose();
-
-      dispatch(
-        notifySuccess({
-          message: dialogMessages.submitSuccessMessage,
-          title: dialogMessages.submitSuccessTitle,
-          type: 'toast',
-          duration: 1500,
-        }),
-      );
-    } catch {
-      dispatch(
-        notifyError({
-          message: dialogMessages.submitError,
-          title: dialogMessages.submitError,
-          type: 'toast',
-          duration: 1500,
-        }),
-      );
-    }
-  }, [
-    personTypeDialogValues,
-    dialogState.listType,
-    dialogState.mode,
-    dialogState.path,
-    isResponsiblePersonDialog,
-    handleClose,
-    dispatch,
-    patchMenuListItem,
-    postMenuListItem,
-    dialogMessages.submitSuccessMessage,
-    dialogMessages.submitSuccessTitle,
-    dialogMessages.submitError,
-    editableItemId,
-  ]);
+    },
+    [
+      dialogState.listType,
+      dialogState.mode,
+      dialogState.path,
+      isResponsiblePersonDialog,
+      handleClose,
+      dispatch,
+      patchMenuListItem,
+      postMenuListItem,
+      dialogMessages.submitSuccessMessage,
+      dialogMessages.submitSuccessTitle,
+      dialogMessages.submitError,
+      editableItemId,
+      reset,
+    ],
+  );
 
   return (
     <Dialog
@@ -286,77 +316,107 @@ const PersonTypeMenuItemDialog: FC<ModifyMenuItemDialogProps> = ({
     >
       <Header id={dialogMessages.titleId} title={dialogMessages.dialogHeader} />
       <Content>
-        <TextInput
-          id={`${dialogMessages.dialogInputId}-first-name`}
-          label={t('adminFunctions.menus.inputLabel.firstName')}
-          value={personTypeDialogValues.firstName}
-          onChange={(e) => onSetMenuItemName('firstName', e)}
-          data-testid={`${dialogMessages.dialogInputId}-first-name`}
-          errorText={getFieldError(t, submitAttempted, personTypeDialogValues.firstName)}
-          invalid={
-            getFieldError(t, submitAttempted, personTypeDialogValues.firstName) !== undefined
-          }
-          required
+        <Controller
+          name="firstName"
+          control={control}
+          render={({ field }) => (
+            <TextInput
+              id={`${dialogMessages.dialogInputId}-first-name`}
+              label={t('adminFunctions.menus.inputLabel.firstName')}
+              value={field.value ?? ''}
+              onChange={field.onChange}
+              onBlur={field.onBlur}
+              data-testid={`${dialogMessages.dialogInputId}-first-name`}
+              errorText={errors.firstName?.message}
+              invalid={Boolean(errors.firstName)}
+              required
+            />
+          )}
         />
-        <TextInput
-          id={`${dialogMessages.dialogInputId}-last-name`}
-          label={t('adminFunctions.menus.inputLabel.lastName')}
-          value={personTypeDialogValues.lastName}
-          onChange={(e) => onSetMenuItemName('lastName', e)}
-          data-testid={`${dialogMessages.dialogInputId}-last-name`}
-          errorText={getFieldError(t, submitAttempted, personTypeDialogValues.lastName)}
-          invalid={getFieldError(t, submitAttempted, personTypeDialogValues.lastName) !== undefined}
-          required
+        <Controller
+          name="lastName"
+          control={control}
+          render={({ field }) => (
+            <TextInput
+              id={`${dialogMessages.dialogInputId}-last-name`}
+              label={t('adminFunctions.menus.inputLabel.lastName')}
+              value={field.value ?? ''}
+              onChange={field.onChange}
+              onBlur={field.onBlur}
+              data-testid={`${dialogMessages.dialogInputId}-last-name`}
+              errorText={errors.lastName?.message}
+              invalid={Boolean(errors.lastName)}
+              required
+            />
+          )}
         />
         {isResponsiblePersonDialog && (
           <>
-            <TextInput
-              id={`${dialogMessages.dialogInputId}-title`}
-              label={t('adminFunctions.menus.inputLabel.title')}
-              value={personTypeDialogValues.title}
-              onChange={(e) => onSetMenuItemName('title', e)}
-              data-testid={`${dialogMessages.dialogInputId}-title`}
-              errorText={getFieldError(t, submitAttempted, personTypeDialogValues.title)}
-              invalid={
-                getFieldError(t, submitAttempted, personTypeDialogValues.title) !== undefined
-              }
-              required={isResponsiblePersonDialog}
+            <Controller
+              name="title"
+              control={control}
+              render={({ field }) => (
+                <TextInput
+                  id={`${dialogMessages.dialogInputId}-title`}
+                  label={t('adminFunctions.menus.inputLabel.title')}
+                  value={field.value ?? ''}
+                  onChange={field.onChange}
+                  onBlur={field.onBlur}
+                  data-testid={`${dialogMessages.dialogInputId}-title`}
+                  errorText={errors.title?.message}
+                  invalid={Boolean(errors.title)}
+                  required={isResponsiblePersonDialog}
+                />
+              )}
             />
-            <TextInput
-              id={`${dialogMessages.dialogInputId}-email`}
-              label={t('adminFunctions.menus.inputLabel.email')}
-              value={personTypeDialogValues.email}
-              onChange={(e) => onSetMenuItemName('email', e)}
-              data-testid={`${dialogMessages.dialogInputId}-email`}
-              errorText={getFieldError(t, submitAttempted, personTypeDialogValues.email)}
-              invalid={
-                getFieldError(t, submitAttempted, personTypeDialogValues.email) !== undefined
-              }
-              required={isResponsiblePersonDialog}
+            <Controller
+              name="email"
+              control={control}
+              render={({ field }) => (
+                <TextInput
+                  id={`${dialogMessages.dialogInputId}-email`}
+                  label={t('adminFunctions.menus.inputLabel.email')}
+                  value={field.value ?? ''}
+                  onChange={field.onChange}
+                  onBlur={field.onBlur}
+                  data-testid={`${dialogMessages.dialogInputId}-email`}
+                  errorText={errors.email?.message}
+                  invalid={Boolean(errors.email)}
+                  required={isResponsiblePersonDialog}
+                />
+              )}
             />
-            <TextInput
-              id={`${dialogMessages.dialogInputId}-phone-number`}
-              label={t('adminFunctions.menus.inputLabel.phoneNumber')}
-              value={personTypeDialogValues.phone}
-              onChange={(e) => onSetMenuItemName('phone', e)}
-              data-testid={`${dialogMessages.dialogInputId}-phone-number`}
-              errorText={getFieldError(t, submitAttempted, personTypeDialogValues.phone)}
-              invalid={
-                getFieldError(t, submitAttempted, personTypeDialogValues.phone) !== undefined
-              }
-              required={isResponsiblePersonDialog}
+            <Controller
+              name="phone"
+              control={control}
+              render={({ field }) => (
+                <TextInput
+                  id={`${dialogMessages.dialogInputId}-phone-number`}
+                  label={t('adminFunctions.menus.inputLabel.phoneNumber')}
+                  value={field.value ?? ''}
+                  onChange={field.onChange}
+                  onBlur={field.onBlur}
+                  data-testid={`${dialogMessages.dialogInputId}-phone-number`}
+                  errorText={errors.phone?.message}
+                  invalid={Boolean(errors.phone)}
+                  required={isResponsiblePersonDialog}
+                />
+              )}
             />
           </>
         )}
       </Content>
       <ActionButtons>
-        <Button onClick={onSaveMenuItemChange} data-testid="submit-person-type-menu-item-button">
+        <Button
+          onClick={handleSubmit(onSaveMenuItemChange)}
+          data-testid="submit-person-type-menu-item-button"
+        >
           {t('save')}
         </Button>
         <Button
           onClick={() => {
+            clearErrors();
             handleClose();
-            setSubmitAttempted(false);
           }}
           variant={ButtonVariant.Secondary}
         >

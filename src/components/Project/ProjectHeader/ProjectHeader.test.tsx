@@ -8,10 +8,12 @@ import { routeAxiosConfigCallsToMethodMocks } from '@/utils/routeAxiosConfigCall
 import { Route } from 'react-router';
 import { setupStore } from '@/store';
 import { mockGroups } from '@/mocks/mockGroups';
+import { waitFor } from '@testing-library/react';
 import type { Mocked } from 'vitest';
 
 vi.mock('axios');
 vi.mock('react-i18next', async () => (await import('@/mocks/mockI18next')).default());
+vi.mock('@/utils/yupLocale', () => ({ requiredMessage: () => 'Project name is required' }));
 
 const mockedAxios = axios as Mocked<typeof axios>;
 
@@ -104,7 +106,7 @@ describe('ProjectHeader', () => {
 
     // Close edit mode
     await user.click(getByRole('button', { name: /edit-project-name/i }));
-    expect(queryByRole('textbox')).toBeNull();
+    await waitFor(() => expect(queryByRole('textbox')).toBeNull());
 
     const formPatchRequest = mockedAxios.patch.mock.lastCall![1] as IProject;
     expect(formPatchRequest.name).toEqual(expectedName);
@@ -115,5 +117,46 @@ describe('ProjectHeader', () => {
     expect(getByText(matchExact(expectedPostalCode))).toBeInTheDocument();
     expect(formPatchRequest.city).toEqual(expectedCity);
     expect(getByText(matchExact(expectedCity))).toBeInTheDocument();
+  });
+
+  it.each(['', '   '])(
+    'keeps editing open for invalid name %j and closes after correction',
+    async (value) => {
+      const { user, getByRole, queryByRole, findByText } = await render();
+      mockedAxios.patch.mockResolvedValue({ data: mockProject.data });
+
+      await user.click(getByRole('button', { name: /edit-project-name/i }));
+
+      const nameField = getByRole('textbox', { name: 'project-name' });
+      await user.clear(nameField);
+      if (value) await user.type(nameField, value);
+      await user.click(getByRole('button', { name: /edit-project-name/i }));
+
+      expect(getByRole('textbox', { name: 'project-name' })).toBeInTheDocument();
+      expect(await findByText('Project name is required')).toBeVisible();
+      expect(mockedAxios.patch).not.toHaveBeenCalled();
+
+      await user.clear(nameField);
+      await user.type(nameField, 'Valid project name');
+      await user.click(getByRole('button', { name: /edit-project-name/i }));
+
+      await waitFor(() => expect(queryByRole('textbox', { name: 'project-name' })).toBeNull());
+      await waitFor(() => expect(mockedAxios.patch).toHaveBeenCalled());
+    },
+  );
+
+  it('allows saving an empty project address', async () => {
+    const { user, getByRole, queryByRole } = await render();
+    mockedAxios.patch.mockResolvedValue({ data: { ...mockProject.data, address: '' } });
+
+    await user.click(getByRole('button', { name: /edit-project-name/i }));
+
+    const addressField = getByRole('textbox', { name: 'project-address' });
+    await user.clear(addressField);
+    await user.click(getByRole('button', { name: /edit-project-name/i }));
+
+    await waitFor(() => expect(queryByRole('textbox', { name: 'project-address' })).toBeNull());
+    await waitFor(() => expect(mockedAxios.patch).toHaveBeenCalled());
+    expect(mockedAxios.patch.mock.lastCall?.[1]).toHaveProperty('address');
   });
 });

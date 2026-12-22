@@ -87,6 +87,44 @@ describe('AdminMenus', () => {
     expect(screen.getByTestId('add-menu-item-input-value')).toBeInTheDocument();
   });
 
+  it('rejects whitespace-only menu item values', async () => {
+    const { user } = await render();
+
+    await user.click(screen.getByTestId('admin-menus-card-add-row-button-categories'));
+    await user.type(screen.getByTestId('add-menu-item-input-value'), '   ');
+    await user.click(screen.getByTestId('submit-menu-item-button'));
+
+    expect(await screen.findByText('adminFunctions.menus.requiredField')).toBeInTheDocument();
+  });
+
+  it.each([
+    ['add', 'admin-menus-card-add-row-button-categories', 'POST'],
+    ['edit', 'admin-menus-edit-button-id-1', 'PATCH'],
+  ])('limits %s menu item values to 200 characters', async (mode, openButton, method) => {
+    const { user } = await render();
+    const value = 'a'.repeat(200);
+
+    await user.click(screen.getByTestId(openButton));
+    const input = screen.getByTestId(`${mode}-menu-item-input-value`);
+    await user.clear(input);
+    await user.type(input, `${value}a`);
+    await user.click(screen.getByTestId('submit-menu-item-button'));
+
+    expect(await screen.findByText('validation.maxLength')).toBeVisible();
+    expect(mockedAxios).not.toHaveBeenCalledWith(expect.objectContaining({ method }));
+
+    mockedAxios.mockResolvedValueOnce({ data: { id: '1', value } });
+    await user.click(input);
+    await user.keyboard('{Backspace}');
+    await user.click(screen.getByTestId('submit-menu-item-button'));
+
+    await waitFor(() =>
+      expect(mockedAxios).toHaveBeenCalledWith(
+        expect.objectContaining({ method, data: { value } }),
+      ),
+    );
+  });
+
   it('opens edit dialog when clicking edit icon', async () => {
     const { user } = await render();
 
@@ -176,5 +214,30 @@ describe('AdminMenus', () => {
         },
       }),
     );
+  });
+
+  it('rejects whitespace-only responsible person fields', async () => {
+    const { user } = await act(async () =>
+      renderWithProviders(<Route path="/" element={<AdminMenus />} />, {
+        preloadedState: {
+          lists: {
+            ...baseStore.getState().lists,
+            ...mockListsState,
+            responsiblePersonsRaw: [],
+            responsiblePersons: [],
+          },
+        },
+      }),
+    );
+
+    await user.click(screen.getByTestId('admin-menus-card-add-row-button-responsiblePersonsRaw'));
+    await user.type(screen.getByTestId('add-menu-item-input-first-name'), '   ');
+    await user.type(screen.getByTestId('add-menu-item-input-last-name'), 'Metsanen');
+    await user.type(screen.getByTestId('add-menu-item-input-title'), 'Engineer');
+    await user.type(screen.getByTestId('add-menu-item-input-email'), 'matti@example.com');
+    await user.type(screen.getByTestId('add-menu-item-input-phone-number'), '0501234567');
+    await user.click(screen.getByTestId('submit-person-type-menu-item-button'));
+
+    expect(await screen.findByText('adminFunctions.menus.requiredField')).toBeInTheDocument();
   });
 });

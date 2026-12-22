@@ -272,6 +272,45 @@ describe('AdminView', () => {
       });
     });
 
+    it('does not submit a whitespace-only hashtag name', async () => {
+      const renderResult = await render(null, '/admin/hashtags');
+      const { user, findByRole } = renderResult;
+
+      await openAddHashtagDialog(renderResult);
+      const dialog = within(await findByRole('dialog'));
+      await user.type(await dialog.findByTestId('hashtag-name-input'), '   ');
+      await user.click(await dialog.findByTestId('submit-hashtag-button'));
+
+      expect(mockedAxios.post).not.toHaveBeenCalled();
+      expect(await dialog.findByText('validation.required')).toBeInTheDocument();
+    });
+
+    it('rejects hashtags over 100 characters and accepts exactly 100', async () => {
+      const hashtag = 'a'.repeat(100);
+      mockedAxios.post.mockResolvedValueOnce({ data: { id: 'hashtag-100', value: hashtag } });
+      const renderResult = await render(null, '/admin/hashtags');
+      const { user, findByRole } = renderResult;
+
+      await openAddHashtagDialog(renderResult);
+      const dialog = within(await findByRole('dialog'));
+      const input = await dialog.findByTestId('hashtag-name-input');
+      await user.type(input, `${hashtag}a`);
+      await user.click(await dialog.findByTestId('submit-hashtag-button'));
+
+      expect(mockedAxios.post).not.toHaveBeenCalled();
+      expect(await dialog.findByText('validation.maxLength')).toBeVisible();
+
+      await user.click(input);
+      await user.keyboard('{Backspace}');
+      await user.click(await dialog.findByTestId('submit-hashtag-button'));
+
+      await waitFor(() =>
+        expect(mockedAxios.post).toHaveBeenCalledWith('localhost:4000/project-hashtags/', {
+          value: hashtag,
+        }),
+      );
+    });
+
     it('shows an error toast and keeps the hashtag state when archiving fails', async () => {
       mockedAxios.patch.mockRejectedValueOnce({ status: 500, message: 'Server error' });
 

@@ -279,4 +279,108 @@ describe('FinancingDialog', () => {
       );
     });
   });
+
+  it('does not save a whitespace-only other-financer description', async () => {
+    const user = userEvent.setup();
+
+    render(
+      <FinancingDialog
+        handleClose={vi.fn()}
+        dialogState={{
+          open: true,
+          mode: 'add',
+          itemId: '',
+          values: {
+            financer: 'OTHER',
+            description: 'Existing description',
+            budgetItem: '',
+            projectNumber: '',
+            budget: '123',
+            id: '',
+          },
+        }}
+        onRowSaved={vi.fn()}
+        onRowDeleted={vi.fn()}
+      />,
+    );
+
+    fireEvent.change(screen.getByTestId('financing-dialog-description-input'), {
+      target: { value: '   ' },
+    });
+    await user.click(screen.getByTestId('submit-financing-row-button'));
+
+    expect(mockPostFinancingRow).not.toHaveBeenCalled();
+    expect(
+      screen.getByText('constructionHandoverForm.financingSection.requiredField'),
+    ).toBeVisible();
+  });
+
+  it('does not save a whitespace-only KYMP project number', async () => {
+    const user = userEvent.setup();
+
+    render(
+      <FinancingDialog
+        handleClose={vi.fn()}
+        dialogState={{
+          open: true,
+          mode: 'add',
+          itemId: '',
+          values: {
+            financer: 'KYMP',
+            description: '',
+            budgetItem: 'K1',
+            projectNumber: '12345',
+            budget: '123',
+            id: '',
+          },
+        }}
+        onRowSaved={vi.fn()}
+        onRowDeleted={vi.fn()}
+      />,
+    );
+
+    fireEvent.change(screen.getByTestId('financing-dialog-project-number-input'), {
+      target: { value: '   ' },
+    });
+    await user.click(screen.getByTestId('submit-financing-row-button'));
+
+    expect(mockPostFinancingRow).not.toHaveBeenCalled();
+    expect(
+      screen.getByText('constructionHandoverForm.financingSection.requiredField'),
+    ).toBeVisible();
+  });
+
+  it('requires a budget item for KYMP financing', async () => {
+    const user = userEvent.setup();
+
+    render(
+      <FinancingDialog
+        handleClose={vi.fn()}
+        dialogState={{
+          open: true,
+          mode: 'add',
+          itemId: '',
+          values: {
+            financer: 'KYMP',
+            description: '',
+            budgetItem: '',
+            projectNumber: '12345',
+            budget: '123',
+            id: '',
+          },
+        }}
+        onRowSaved={vi.fn()}
+        onRowDeleted={vi.fn()}
+      />,
+    );
+
+    await user.click(screen.getByTestId('submit-financing-row-button'));
+
+    expect(mockPostFinancingRow).not.toHaveBeenCalled();
+    expect(
+      screen
+        .getByTestId('financing-dialog-budget-item-select')
+        .querySelector('[class*="errorText"]'),
+    ).toHaveTextContent('constructionHandoverForm.financingSection.requiredField');
+  });
 });
