@@ -29,7 +29,7 @@
 }
 
 .project-head-cell .project-name-container {
-  @apply flex w-[65%] items-center gap-2 overflow-hidden pr-4 text-left font-normal;
+  @apply flex min-w-0 flex-1 items-center gap-2 overflow-hidden pr-4 text-left font-normal;
 }
 
 .project-head-cell .project-name-button {
@@ -37,7 +37,21 @@
 }
 
 .project-head-cell .project-right-icons-container {
-  @apply flex w-[35%] items-center justify-between;
+  display: grid;
+  flex: none;
+  grid-template-areas: 'project-programme construction-handover priority budget';
+  grid-template-columns: repeat(3, 2.5rem) 5rem;
+  align-items: center;
+}
+
+.project-head-cell .project-priority {
+  grid-area: priority;
+}
+
+.project-head-cell .project-budget {
+  grid-area: budget;
+  text-align: left;
+  white-space: nowrap;
 }
 
 .table-input input {

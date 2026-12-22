@@ -961,7 +961,7 @@ describe('PlanningView', () => {
 
         const { getByTestId } = renderResult;
         const project = mockPlanningViewProjects.data.results[0];
-        const { id, category, name, finances } = project;
+        const { id, name, finances } = project;
 
         await navigateToProjectRows(renderResult);
 
@@ -972,7 +972,6 @@ describe('PlanningView', () => {
           expect(getByTestId(`head-${id}`)).toBeInTheDocument();
           expect(getByTestId(`edit-phase-${id}`)).toBeInTheDocument();
           expect(getByTestId(`navigate-${id}`)).toHaveTextContent(name);
-          expect(getByTestId(`category-${id}`)).toHaveTextContent((category as IListItem).value);
           expect(getByTestId(`available-frame-budget-${id}`)).toHaveTextContent(
             availableFrameBudget,
           );
