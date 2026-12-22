@@ -121,10 +121,11 @@ const ProjectHead: FC<IProjectHeadProps> = ({ project, sums, isReadOnly, patchPr
             {project.name}
           </Link>
         </div>
-        {/* Category & Budgets */}
+        {/* Priority & Budgets */}
         <div className="project-right-icons-container">
           {project.priority && priorityTagText && (
             <TooltipWrapper
+              className="project-priority"
               translationKey={`tooltips.priority.${priorityTooltipTextKey?.toLowerCase()}`}
             >
               <CustomTag
@@ -137,17 +138,8 @@ const ProjectHead: FC<IProjectHeadProps> = ({ project, sums, isReadOnly, patchPr
               />
             </TooltipWrapper>
           )}
-          <div>
-            {project.category && (
-              <CustomTag
-                text={translateOption(t, project.category.value)}
-                weight={'light'}
-                id={`category-${project.id}`}
-              />
-            )}
-          </div>
           <TooltipWrapper
-            className="flex flex-col"
+            className="project-budget flex flex-col"
             translationKey={`tooltips.totalBudgets.project`}
           >
             <span data-testid={`available-frame-budget-${project.id}`}>{availableFrameBudget}</span>
