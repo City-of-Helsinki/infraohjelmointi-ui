@@ -44,18 +44,21 @@ const ProjectEditNoteForm: FC<IProjectEditNoteFormProps> = ({ isOpen, close, not
       icon={<IconPenLine aria-hidden="true" />}
       size="l"
     >
-      <form onSubmit={handleSubmit(onSubmit)}>
+      <form onSubmit={handleSubmit(onSubmit)} noValidate>
         <Content>
           <div className="mb-6">
             <Controller
               name="content"
               control={control}
-              render={({ field }) => (
+              render={({ field, fieldState: { error } }) => (
                 <TextArea
                   {...field}
                   id="textarea"
                   label={t('writeNote')}
                   data-testid="edit-note-textarea"
+                  invalid={!!error}
+                  errorText={error?.message}
+                  aria-invalid={!!error}
                   required
                 />
               )}

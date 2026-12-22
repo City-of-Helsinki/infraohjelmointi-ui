@@ -1,20 +1,37 @@
 import { ISearchForm } from '@/interfaces/formInterfaces';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useForm } from 'react-hook-form';
+import { Resolver, useForm } from 'react-hook-form';
 import { useAppDispatch, useAppSelector } from '../hooks/common';
 import { initialSearchForm, selectSearchForm, setSearchForm } from '@/reducers/searchSlice';
 import useMultiClassOptions from '@/hooks/useMultiClassOptions';
 import useMultiLocationOptions from '@/hooks/useMultiLocationOptions';
 import isEqual from 'lodash/isEqual';
 import { IOption } from '@/interfaces/common';
+import { yupResolver } from '@hookform/resolvers/yup';
+import * as yup from 'yup';
+import { useTranslation } from 'react-i18next';
+import {
+  createSearchFormValidationSchema,
+  ISearchFormValidationContext,
+} from './searchFormValidationSchema';
 
 const useSearchForm = () => {
+  const { t } = useTranslation();
   const dispatch = useAppDispatch();
   const storeFormValues = useAppSelector(selectSearchForm);
   const [submitDisabled, setSubmitDisabled] = useState(true);
-  const formMethods = useForm<ISearchForm>({
+  const validationContext = useMemo<ISearchFormValidationContext>(
+    () => ({ hkrIdSearchWord: '' }),
+    [],
+  );
+  const schema = useMemo(() => createSearchFormValidationSchema(t), [t]);
+  const formMethods = useForm<ISearchForm, ISearchFormValidationContext>({
     defaultValues: useMemo(() => storeFormValues, [storeFormValues]),
     mode: 'onBlur',
+    context: validationContext,
+    resolver: yupResolver<ISearchForm, ISearchFormValidationContext, ISearchForm>(
+      schema as yup.ObjectSchema<ISearchForm, yup.AnyObject, ISearchForm, ''>,
+    ) as Resolver<ISearchForm, ISearchFormValidationContext>,
   });
 
   const [multiListsState, setMultiListsState] = useState({
@@ -40,6 +57,13 @@ const useSearchForm = () => {
   );
 
   const { reset, watch, getValues } = formMethods;
+
+  const setHkrIdSearchWord = useCallback(
+    (value: string) => {
+      validationContext.hkrIdSearchWord = value;
+    },
+    [validationContext],
+  );
 
   const setMultiListOption = useCallback((key: string, value: IOption) => {
     switch (key) {
@@ -89,6 +113,7 @@ const useSearchForm = () => {
     submitDisabled,
     classOptions,
     locationOptions,
+    setHkrIdSearchWord,
   };
 };
 

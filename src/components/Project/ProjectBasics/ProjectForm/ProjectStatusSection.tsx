@@ -1,5 +1,5 @@
 import { FormSectionTitle, NumericTextField, SelectField } from '@/components/shared';
-import { FC, memo, useMemo, useEffect, useCallback } from 'react';
+import { FC, memo, useMemo, useEffect } from 'react';
 import { useOptions } from '@/hooks/useOptions';
 import {
   Control,
@@ -11,21 +11,18 @@ import {
   useWatch,
 } from 'react-hook-form';
 import { IProjectForm } from '@/interfaces/formInterfaces';
-import { Trans, useTranslation } from 'react-i18next';
-import { IListItem, IOption } from '@/interfaces/common';
-import { getToday, isBefore, updateYear } from '@/utils/dates';
+import { IOption } from '@/interfaces/common';
+import { Trans } from 'react-i18next';
 import RadioCheckboxField from '@/components/shared/RadioCheckboxField';
 import ErrorSummary from './ErrorSummary';
-import { getFieldsIfEmpty, validateMaxNumber, validateRequiredSelect } from '@/utils/validation';
+import { getFieldsIfEmpty } from '@/utils/validation';
 import { mapIconKey } from '@/utils/common';
 import {
   getProjectPhaseDetailOptions,
   phaseDetailBelongsToPhase,
-  phaseHasDetails,
 } from '@/utils/projectPhaseDetails';
 import { useAppSelector } from '@/hooks/common';
 import { selectProjectMode } from '@/reducers/projectSlice';
-import { selectProjectPhases } from '@/reducers/listsSlice';
 import { RootState } from '@/store';
 import { Tooltip } from 'hds-react';
 import { IProject } from '@/interfaces/projectInterfaces';
@@ -58,18 +55,12 @@ interface IProjectStatusSectionProps {
   ) => IProjectForm[keyof IProjectForm];
 }
 
-const getPhaseIndexByPhaseId = (phaseId: string | undefined, phasesWithIndexes: IListItem[]) => {
-  const phase = phasesWithIndexes.find(({ id }) => id === phaseId);
-  return phase?.index;
-};
-
 const ProjectStatusSection: FC<IProjectStatusSectionProps> = ({
   getFieldProps,
   getValues,
   setValue,
   watch,
   control,
-  constructionEndYear,
   isInputDisabled,
   isUserOnlyProjectManager,
   isUserOnlyViewer,
@@ -78,19 +69,18 @@ const ProjectStatusSection: FC<IProjectStatusSectionProps> = ({
   useWatchField,
 }) => {
   const phases = useOptions('phases');
-  const phasesWithIndexes = useAppSelector(selectProjectPhases);
   const allPhaseDetails = useAppSelector((state: RootState) => state.lists.projectPhaseDetails);
   const categories = useOptions('categories');
   const priorities = useOptions('priorities').toReversed(); // Higher priority first
 
   const watchedPhase = useWatchField('phase', control) as IOption | undefined;
   const currentPhase = watchedPhase?.value ?? '';
-  const { t } = useTranslation();
   const projectMode = useAppSelector(selectProjectMode);
   const phaseResolver = useMemo(
     () => createProjectPhaseResolver(phases, allPhaseDetails),
     [allPhaseDetails, phases],
   );
+  const { phasesThatNeedYearBounds } = phaseResolver;
 
   const filteredPhaseDetails = useMemo(
     () => getProjectPhaseDetailOptions(allPhaseDetails, currentPhase),
@@ -148,81 +138,6 @@ const ProjectStatusSection: FC<IProjectStatusSectionProps> = ({
     }
   }, [showStaraProcurementReason, getValues, setValue]);
 
-  const checkPhaseIsBeforeCurrent = (
-    previousPhaseIndex: number | undefined,
-    newPhaseIndex: number | undefined,
-  ) => {
-    return (
-      newPhaseIndex !== undefined &&
-      previousPhaseIndex !== undefined &&
-      newPhaseIndex < previousPhaseIndex
-    );
-  };
-
-  const checkTodayIsBeforeWarrantyPhaseEnd = useCallback(() => {
-    return (
-      getValues('estWarrantyPhaseEnd') && isBefore(getToday(), getValues('estWarrantyPhaseEnd'))
-    );
-  }, [getValues]);
-
-  const {
-    proposalPhase,
-    designPhase,
-    warrantyPeriodPhase,
-    completedPhase,
-    phasesThatNeedYearBounds,
-  } = phaseResolver;
-
-  const validatePhase = useMemo(
-    () => ({
-      required: t('validation.required', { field: t('validation.phase') }) ?? '',
-      validate: {
-        isPhaseValid: (phase: IOption) => {
-          if (phase.value === '') {
-            return t('validation.required', { field: t('validation.phase') }) ?? '';
-          }
-
-          if (isUserOnlyProjectManager) {
-            const previousPhaseIndex = getPhaseIndexByPhaseId(currentPhase, phasesWithIndexes);
-            const newPhaseIndex = getPhaseIndexByPhaseId(phase.value, phasesWithIndexes);
-            if (checkPhaseIsBeforeCurrent(previousPhaseIndex, newPhaseIndex)) {
-              return t('validation.userNotAllowedToChangePhaseBackwards');
-            }
-          }
-
-          const phaseToSubmit = phase.value;
-          switch (phaseToSubmit) {
-            case warrantyPeriodPhase:
-              if (isBefore(getToday(), getValues('estConstructionEnd'))) {
-                return t('validation.phaseTooEarly', { value: phase.label });
-              }
-              break;
-            case completedPhase:
-              if (isBefore(getToday(), getValues('estConstructionEnd'))) {
-                return t('validation.phaseTooEarly', { value: phase.label });
-              }
-              if (checkTodayIsBeforeWarrantyPhaseEnd()) {
-                return t('validation.completedPhaseTooEarly');
-              }
-              break;
-          }
-
-          return true;
-        },
-      },
-    }),
-    [
-      t,
-      isUserOnlyProjectManager,
-      getValues,
-      currentPhase,
-      phasesWithIndexes,
-      warrantyPeriodPhase,
-      completedPhase,
-      checkTodayIsBeforeWarrantyPhaseEnd,
-    ],
-  );
-
   // Computed live from watched values — updates whenever a field is filled or cleared
   const phaseRequirements = useMemo(() => {
     const phase = getValues('phase').value;
@@ -243,176 +158,9 @@ const ProjectStatusSection: FC<IProjectStatusSectionProps> = ({
     watchedRequiredFields,
   ]);
 
-  const validatePhaseDetails = useMemo(
-    () => ({
-      validate: {
-        isPhaseDetailValid: (phaseDetail: IOption) => {
-          const phase = getValues('phase');
-          const hasDetailsForPhase = phaseHasDetails(allPhaseDetails, phase.value);
-          if (hasDetailsForPhase && (!phaseDetail || phaseDetail.value === '')) {
-            return t('validation.required', { field: t('validation.phaseDetail') });
-          }
-          return true;
-        },
-      },
-    }),
-    [allPhaseDetails, getValues, t],
-  );
-
   const isPhaseDetailsDisabled = useMemo(() => {
     return filteredPhaseDetails.length === 0;
   }, [filteredPhaseDetails]);
-
-  const validateProgrammed = useMemo(
-    () => ({
-      validate: {
-        isProgrammedValid: (programmed: boolean) => {
-          const phase = getValues('phase');
-          const isSuspended = getValues('phaseDetail')?.value === 'suspended';
-          if (isSuspended) {
-            return true;
-          }
-          if (phase.value === proposalPhase || phase.value === designPhase || phase.value === '') {
-            return programmed
-              ? t('validation.requiredFalse', { field: t('validation.programmed') })
-              : true;
-          } else {
-            return programmed
-              ? true
-              : t('validation.requiredTrue', { field: t('validation.programmed') });
-          }
-        },
-      },
-    }),
-    [designPhase, getValues, proposalPhase, t],
-  );
-
-  const validatePlanningStartYear = useMemo(
-    () => ({
-      ...validateMaxNumber(3000, t),
-      validate: {
-        isPlanningStartYearValid: (date: string | null) => {
-          const phase = getValues('phase').value;
-          if (phasesThatNeedYearBounds.includes(phase) && !date) {
-            return t('validation.required', { field: t('validation.planningStartYear') });
-          }
-
-          if (!date) {
-            return true;
-          }
-
-          const estPlanningStartValue = getValues('estPlanningStart');
-          const estPlanningEndValue = getValues('estPlanningEnd');
-          const constructionEndYearValue = getValues('constructionEndYear');
-
-          const isAfterConstructionEnd =
-            constructionEndYearValue && parseInt(date) > parseInt(constructionEndYearValue);
-
-          // If the date is after construction end year
-          if (isAfterConstructionEnd) {
-            return t('validation.isBefore', {
-              value: t('validation.constructionEndYear'),
-            });
-          }
-
-          if (!estPlanningStartValue) {
-            // estPlanningStart has its own validator; skip the cross-field check
-            return true;
-          }
-
-          const estPlanningStartToUpdate = updateYear(parseInt(date), estPlanningStartValue);
-
-          if (!estPlanningStartToUpdate) {
-            return true;
-          }
-
-          const isEstPlanningStartAfterEstPlanningEnd = !isBefore(
-            estPlanningStartToUpdate,
-            estPlanningEndValue,
-          );
-
-          // We also patch the estPlanningStart value, so we need to check if the date would appear after estPlanningEnd
-          if (isEstPlanningStartAfterEstPlanningEnd) {
-            return t('validation.isBefore', {
-              value: t('validation.estPlanningEnd'),
-            });
-          }
-
-          return true;
-        },
-      },
-    }),
-    [getValues, phasesThatNeedYearBounds, t],
-  );
-
-  const validateConstructionEndYear = useCallback(
-    () => ({
-      ...validateMaxNumber(3000, t),
-      validate: {
-        isConstructionEndYearValid: (date: string | null) => {
-          const phase = getValues('phase').value;
-
-          if (phasesThatNeedYearBounds.includes(phase) && !date) {
-            return t('validation.required', { field: t('validation.constructionEndYear') });
-          }
-
-          if (!date) {
-            return true;
-          }
-
-          const estConstructionStartValue = getValues('estConstructionStart');
-          const estConstructionEndValue = getValues('estConstructionEnd');
-          const planningStartYearValue = getValues('planningStartYear');
-          const isBeforePlanningStart =
-            planningStartYearValue && parseInt(date) < parseInt(planningStartYearValue);
-
-          if (
-            isUserOnlyProjectManager &&
-            constructionEndYear &&
-            constructionEndYear > parseInt(date)
-          ) {
-            return t('validation.userNotAllowedToChangeYearBackwards');
-          }
-
-          // If the date is before planning start year
-          if (isBeforePlanningStart) {
-            return t('validation.isAfter', {
-              value: t('validation.planningStartYear'),
-            });
-          }
-
-          if (!estConstructionEndValue) {
-            // estConstructionEnd has its own validator; skip the cross-field check
-            return true;
-          }
-
-          const estConstructionEndToUpdate = updateYear(parseInt(date), estConstructionEndValue);
-
-          if (!estConstructionEndToUpdate) {
-            return true;
-          }
-
-          // Est construction start is not required for phases until construction phase
-          if (!estConstructionStartValue) return true;
-
-          const isEstConstructionEndBeforeEstConstructionStart = isBefore(
-            estConstructionEndToUpdate,
-            estConstructionStartValue,
-          );
-
-          // We also patch the estConstructionEnd value, so we need to check if the date would appear after estConstructionStart
-          if (isEstConstructionEndBeforeEstConstructionStart) {
-            return t('validation.isAfter', {
-              value: t('validation.estConstructionStart'),
-            });
-          }
-
-          return true;
-        },
-      },
-    }),
-    [t, constructionEndYear, isUserOnlyProjectManager, getValues, phasesThatNeedYearBounds],
-  );
 
   const iconKey = mapIconKey(watchedPhase?.label ?? '');
 
@@ -424,7 +172,7 @@ const ProjectStatusSection: FC<IProjectStatusSectionProps> = ({
           <SelectField
             {...getFieldProps('phase')}
             options={phases}
-            rules={validatePhase}
+            required
             iconKey={iconKey}
             shouldUpdateIcon={true}
             readOnly={isUserOnlyViewer}
@@ -434,7 +182,6 @@ const ProjectStatusSection: FC<IProjectStatusSectionProps> = ({
           <SelectField
             {...getFieldProps('phaseDetail')}
             options={filteredPhaseDetails}
-            rules={validatePhaseDetails}
             disabled={isPhaseDetailsDisabled}
             required={filteredPhaseDetails.length > 0}
             readOnly={isUserOnlyViewer}
@@ -473,7 +220,6 @@ const ProjectStatusSection: FC<IProjectStatusSectionProps> = ({
       <div className="form-row">
         <RadioCheckboxField
           {...getFieldProps('programmed')}
-          rules={validateProgrammed}
           disabled={isInputDisabled}
           readOnly={isUserOnlyViewer}
         />
@@ -482,7 +228,6 @@ const ProjectStatusSection: FC<IProjectStatusSectionProps> = ({
         <div className="form-col-md">
           <NumericTextField
             {...getFieldProps('planningStartYear')}
-            rules={validatePlanningStartYear}
             required={phasesThatNeedYearBounds.includes(currentPhase)}
             disabled={isInputDisabled || isUserOnlyViewer}
             stripLeadingZeros={false}
@@ -493,7 +238,6 @@ const ProjectStatusSection: FC<IProjectStatusSectionProps> = ({
         <div className="form-col-md">
           <NumericTextField
             {...getFieldProps('constructionEndYear')}
-            rules={validateConstructionEndYear()}
             required={phasesThatNeedYearBounds.includes(currentPhase)}
             disabled={isUserOnlyViewer || (isUserOnlyProjectManager ? false : isInputDisabled)}
             stripLeadingZeros={false}
@@ -512,7 +256,6 @@ const ProjectStatusSection: FC<IProjectStatusSectionProps> = ({
             {...getFieldProps('category')}
             options={categories}
             required
-            rules={validateRequiredSelect('category', t)}
             disabled={isInputDisabled}
             readOnly={isUserOnlyViewer}
             clearable
@@ -542,7 +285,6 @@ const ProjectStatusSection: FC<IProjectStatusSectionProps> = ({
             disabled={isInputDisabled}
             readOnly={isUserOnlyViewer}
             required
-            rules={validateRequiredSelect('priority', t)}
             clearable
             tooltip={
               <Tooltip>

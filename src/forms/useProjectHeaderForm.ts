@@ -1,11 +1,14 @@
 import { IProjectHeaderForm } from '@/interfaces/formInterfaces';
 import { useEffect, useMemo } from 'react';
-import { useForm } from 'react-hook-form';
+import { useForm, type Resolver } from 'react-hook-form';
+import { yupResolver } from '@hookform/resolvers/yup';
+import * as yup from 'yup';
 import { useAppSelector } from '../hooks/common';
 import { listItemToOption } from '@/utils/common';
 import { selectUser } from '@/reducers/authSlice';
 import { usePostalCode } from '@/hooks/usePostalCode';
 import { IProject } from '@/interfaces/projectInterfaces';
+import { requiredText } from '@/utils/yupValidation';
 
 /**
  * Creates the memoized initial values for react-hook-form useForm()-hook.
@@ -38,10 +41,31 @@ const useProjectHeaderValues = (selectedProject: IProject | null) => {
  */
 const useProjectHeaderForm = (project: IProject | null) => {
   const formValues = useProjectHeaderValues(project);
+  const schema = useMemo(
+    () =>
+      yup.object({
+        favourite: yup.boolean().defined(),
+        phase: yup.mixed().defined(),
+        name: project ? requiredText('validation.name') : yup.string().defined(),
+        address: yup.string().defined(),
+        postalCode: yup.string().defined(),
+        city: yup.string().defined(),
+      }),
+    [project],
+  );
 
   const formMethods = useForm<IProjectHeaderForm>({
     defaultValues: useMemo(() => formValues, [formValues]),
     mode: 'onBlur',
+    resolver: yupResolver<IProjectHeaderForm, yup.AnyObject, IProjectHeaderForm>(
+      schema as unknown as yup.ObjectSchema<
+        IProjectHeaderForm,
+        yup.AnyObject,
+        IProjectHeaderForm,
+        ''
+      >,
+      { strict: true },
+    ) as Resolver<IProjectHeaderForm>,
   });
 
   const { control, reset, watch, setValue } = formMethods;
