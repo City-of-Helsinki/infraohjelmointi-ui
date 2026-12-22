@@ -1,6 +1,6 @@
 import { IProjectForm } from '@/interfaces/formInterfaces';
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useForm, useWatch, Control } from 'react-hook-form';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useForm, useWatch, Control, Resolver } from 'react-hook-form';
 import { useAppDispatch, useAppSelector } from '@/hooks/common';
 import { listItemToOption, personToOption } from '@/utils/common';
 import { IProject } from '@/interfaces/projectInterfaces';
@@ -17,6 +17,7 @@ import useLocationOptions from '@/hooks/useLocationOptions';
 import {
   selectProjectDistricts,
   selectProjectDivisions,
+  selectProjectPhases,
   selectProjectSubDivisions,
 } from '@/reducers/listsSlice';
 import { isEqual } from 'lodash';
@@ -25,6 +26,23 @@ import { notifyInfo } from '@/reducers/notificationSlice';
 import { selectIsLoading, selectIsProjectCardLoading } from '@/reducers/loaderSlice';
 import { useProjectProgrammer } from '@/utils/projectProgrammerUtils';
 import { usePostalCode } from '@/hooks/usePostalCode';
+import { useTranslation } from 'react-i18next';
+import { yupResolver } from '@hookform/resolvers/yup';
+import * as yup from 'yup';
+import { RootState } from '@/store';
+import {
+  createProjectFormValidationSchema,
+  IProjectFormValidationContext,
+} from './projectFormValidationSchema';
+
+const allowAnyClass = () => true;
+const EMPTY_LIST_ITEMS: IListItem[] = [];
+
+interface IProjectFormValidationAccess {
+  isUserOnlyProjectManager?: boolean;
+  isRestricted?: boolean;
+  canEditClass?: (classId?: string | null) => boolean;
+}
 
 /**
  * Creates the memoized initial values for react-hook-form useForm()-hook.
@@ -202,15 +220,60 @@ const useProjectFormValues = (project: IProject | null) => {
  *
  * @returns handleSubmit, reset, formFields, dirtyFields
  */
-const useProjectForm = (project: IProject | null) => {
+const useProjectForm = (
+  project: IProject | null,
+  validationAccess: IProjectFormValidationAccess = {},
+) => {
   const projectUpdate = useAppSelector(selectProjectUpdate);
   const { formValues } = useProjectFormValues(project);
   const projectMode = useAppSelector(selectProjectMode);
+  const { t } = useTranslation();
+  const phases = useAppSelector(selectProjectPhases) ?? EMPTY_LIST_ITEMS;
+  const phaseDetails = useAppSelector(
+    (state: RootState) => state.lists.projectPhaseDetails ?? EMPTY_LIST_ITEMS,
+  );
+  const budgetOverrunReasons = useAppSelector(
+    (state: RootState) => state.lists.budgetOverrunReasons ?? EMPTY_LIST_ITEMS,
+  );
+  const validationContext = useRef<IProjectFormValidationContext>({});
+  const schema = useMemo(
+    () =>
+      createProjectFormValidationSchema({
+        projectMode,
+        phases,
+        phaseDetails,
+        budgetOverrunReasons,
+        isUserOnlyProjectManager: validationAccess.isUserOnlyProjectManager ?? false,
+        isRestricted: validationAccess.isRestricted ?? false,
+        canEditClass: validationAccess.canEditClass ?? allowAnyClass,
+        currentConstructionEndYear: project?.constructionEndYear,
+        currentPhaseId: project?.phase?.id,
+        t,
+      }),
+    [
+      budgetOverrunReasons,
+      phaseDetails,
+      phases,
+      project?.constructionEndYear,
+      project?.phase?.id,
+      projectMode,
+      t,
+      validationAccess.canEditClass,
+      validationAccess.isRestricted,
+      validationAccess.isUserOnlyProjectManager,
+    ],
+  );
   const formMethods = useForm<IProjectForm>({
     defaultValues: formValues,
     mode: 'onSubmit',
+    reValidateMode: 'onChange',
     shouldFocusError: false,
+    context: validationContext.current,
+    resolver: yupResolver<IProjectForm, yup.AnyObject, IProjectForm>(schema, {
+      strict: true,
+    }) as Resolver<IProjectForm>,
   });
+  validationContext.current.getFieldState = formMethods.getFieldState;
   const isProjectCardLoading = useAppSelector(selectIsProjectCardLoading);
   const isLoading = useAppSelector(selectIsLoading);
 
