@@ -30,7 +30,7 @@ function isBrief(projectProgramme?: Pick<IProjectProgramme, 'briefProjectProgram
   return projectProgramme?.briefProjectProgramme ?? true;
 }
 
-function getSectionFields(
+export function getSectionFields(
   sectionId: ProjectProgrammeSectionId,
   projectProgramme?: Pick<IProjectProgramme, 'briefProjectProgramme'>,
 ): readonly SectionField[] {

@@ -1,5 +1,29 @@
 import '@/i18n';
-import { requiredOption } from './yupValidation';
+import { requiredOption, requiredText } from './yupValidation';
+
+describe('requiredText', () => {
+  const schema = requiredText('groupForm.masterClass');
+
+  describe.each([true, false])('with strict validation %s', (strict) => {
+    it.each([null, undefined, '', '   ', '\t', '\n', ' \t\r\n ', '\u00a0'])(
+      'rejects %j',
+      async (value) => {
+        await expect(schema.validate(value, { strict })).rejects.toThrow('Täytä Pääluokka');
+      },
+    );
+
+    it.each(['text', '  text  ', '\ttext\n', 'first line\nsecond line'])(
+      'accepts %j without changing it',
+      async (value) => {
+        await expect(schema.validate(value, { strict })).resolves.toBe(value);
+      },
+    );
+  });
+
+  it('can be extended with additional validation', async () => {
+    await expect(schema.max(3).validate('long', { strict: true })).rejects.toThrow();
+  });
+});
 
 describe('requiredOption', () => {
   const schema = requiredOption('groupForm.masterClass');

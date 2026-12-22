@@ -12,7 +12,7 @@ import { listItemToOption, personToOption } from '@/utils/common';
 import { formatDateToHds } from '@/utils/dates';
 import { formatBudgetEuro } from '@/utils/currencyUtils';
 import { isConstructionHandoverLocked } from '@/components/Project/ConstructionHandover/constructionHandoverUtils';
-import { requiredOption } from '@/utils/yupValidation';
+import { requiredOption, requiredText } from '@/utils/yupValidation';
 
 function useConstructionHandoverFormValues(
   constructionHandover: IConstructionHandover,
@@ -56,15 +56,14 @@ export default function useConstructionHandoverForm(
 ) {
   const formValues = useConstructionHandoverFormValues(constructionHandover);
   const schema = useMemo(() => {
-    const requiredText = (field: string) => yup.string().label(`validation.${field}`).required();
     const requiredDate = (field: string) =>
       yup.string().nullable().label(`validation.${field}`).required();
     const requiredPerson = requiredOption('validation.person');
 
     return yup.object({
       id: yup.string().optional(),
-      name: requiredText('name'),
-      description: requiredText('description'),
+      name: requiredText('validation.name'),
+      description: requiredText('validation.description'),
       constructionProcurementMethod: yup.mixed<IOption>().defined(),
       staraProcurementReason: yup.mixed<IOption>().nullable().defined(),
       constructionStart: requiredDate('startLatest'),
