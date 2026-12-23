@@ -80,12 +80,14 @@ interface IAdminMenuEditCellProps {
     path: string,
     listType: ReorderableListType,
     personTypeDialogValues?: PersonTypeDialogValues,
+    rawValue?: string,
   ) => void;
   value: string;
   path: string;
   id: string;
   listType: ReorderableListType;
   personTypeDialogValues?: PersonTypeDialogValues;
+  rawValue?: string;
 }
 
 const EditCell: FC<IAdminMenuEditCellProps> = ({
@@ -95,10 +97,11 @@ const EditCell: FC<IAdminMenuEditCellProps> = ({
   path,
   listType,
   personTypeDialogValues,
+  rawValue,
 }) => {
   return (
     <button
-      onClick={() => onEditMenuItem(value, id, path, listType, personTypeDialogValues)}
+      onClick={() => onEditMenuItem(value, id, path, listType, personTypeDialogValues, rawValue)}
       data-testid={`admin-menus-edit-button-id-${id}`}
     >
       <IconPen />

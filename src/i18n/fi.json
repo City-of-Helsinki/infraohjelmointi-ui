@@ -9,7 +9,7 @@
   },
   "lang": {
     "fi": "FI",
-    "se": "SE",
+    "sv": "SV",
     "inFinnish": "Suomeksi",
     "inSwedish": "På Svenska"
   },
@@ -955,6 +955,7 @@
   "projectHashTags": "Hankkeen tunnisteet",
   "popularHashTags": "Suosituimmat tunnisteet",
   "save": "Tallenna",
+  "reset": "Palauta oletusarvo",
   "saveChanges": "Tallenna muutokset",
   "saveVersion": "Tallenna versio",
   "saveInformation": "Tallenna tiedot",
@@ -1228,6 +1229,7 @@
       },
       "listType": {
         "categories": "Kategoria",
+        "priorities": "Prioriteetit",
         "types": "Hankkeen tyyppi",
         "programs": "Hankeohjelma",
         "phases": "Hankkeen vaihe",
@@ -1244,6 +1246,16 @@
       },
       "tableEmptyText": "Valikossa ei ole vielä vaihtoehtoja. Lisää uusi valinta aloittaaksesi.",
       "sideNavigationToggleButton": "Navigoi valikkoon"
+    },
+    "translations": {
+      "label": "Nimi",
+      "description": "Kuvaus",
+      "code": "Käännösavain",
+      "listType": "Valikko",
+      "categoryTooltip": "Kategorian infoteksti",
+      "boldTooltipHint": "Lihavoi teksti kirjoittamalla **teksti**.",
+      "saveDescription": "Tallenna kuvaus",
+      "resetDescription": "Palauta kuvaus"
     },
     "auditlog": {
       "name": "Muutoshistoria",
