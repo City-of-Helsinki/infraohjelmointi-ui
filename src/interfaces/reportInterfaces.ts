@@ -311,6 +311,7 @@ export interface ICategoryArray {
   plannedBudgetsForCategories: ITotals;
   id: string;
   name: string;
+  categoryValue: string;
   projects: [];
   type: string;
 }
@@ -324,6 +325,7 @@ export interface IOperationalEnvironmentAnalysisTableRow extends ITableRowEssent
     updatedDate?: string;
     value?: string;
   };
+  categoryValue?: string;
   plannedBudgetsForCategories?: IPlannedBudgetsForCategories;
   frameBudgets: IOperationalEnvironmentAnalysisFinanceProperties;
   plannedBudgets: IPlannedBudgets;
@@ -360,6 +362,7 @@ export interface IOperationalEnvironmentAnalysisSummaryCategoryRowData {
 export interface IOperationalEnvironmentAnalysisSummaryCategoryRow {
   id: string | undefined;
   name: string;
+  categoryValue?: string;
   type: string;
   data: IOperationalEnvironmentAnalysisSummaryCategoryRowData;
 }

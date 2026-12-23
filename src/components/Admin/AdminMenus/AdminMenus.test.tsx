@@ -1,14 +1,33 @@
 import { renderWithProviders } from '@/utils/testUtils';
 import AdminMenus from './AdminMenus';
+import AdminMenusCard from './AdminMenusCard';
+import TooltipEditor from './TooltipEditor';
 import { setupStore, RootState } from '@/store';
 import { act } from 'react';
 import { Route } from 'react-router';
-import { screen, waitFor } from '@testing-library/react';
+import { render as renderComponent, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { Provider } from 'react-redux';
 import { useOptions } from '@/hooks/useOptions';
 import axios from 'axios';
 import type { MockedFunction } from 'vitest';
 
-vi.mock('react-i18next', async () => (await import('@/mocks/mockI18next')).default());
+const translations = vi.hoisted(() => ({
+  categoryTooltip: 'projectForm.categoryTooltip',
+  language: 'fi',
+}));
+
+vi.mock('react-i18next', async () => {
+  const mock = (await import('@/mocks/mockI18next')).default();
+  return {
+    ...mock,
+    useTranslation: () => ({
+      t: (key: string) =>
+        key === 'projectForm.categoryTooltip' ? translations.categoryTooltip : key,
+      i18n: { language: translations.language, resolvedLanguage: translations.language },
+    }),
+  };
+});
 vi.mock('axios');
 
 const mockedAxios = axios as MockedFunction<typeof axios>;
@@ -35,13 +54,13 @@ describe('AdminMenus', () => {
     ],
   };
 
-  const render = async () =>
+  const render = async (listsState: Partial<RootState['lists']> = mockListsState) =>
     await act(async () =>
       renderWithProviders(<Route path="/" element={<AdminMenus />} />, {
         preloadedState: {
           lists: {
             ...baseStore.getState().lists,
-            ...mockListsState,
+            ...listsState,
           },
         },
       }),
@@ -62,12 +81,15 @@ describe('AdminMenus', () => {
 
   afterEach(() => {
     vi.clearAllMocks();
+    translations.categoryTooltip = 'projectForm.categoryTooltip';
+    translations.language = 'fi';
   });
 
   it('renders side navigation and cards', async () => {
     await render();
 
     expect(screen.getByTestId('admin-menus-card-categories')).toBeInTheDocument();
+    expect(screen.getByTestId('admin-menus-category-tooltip')).toBeInTheDocument();
     expect(screen.getByTestId('admin-menus-side-navigation')).toBeInTheDocument();
     expect(screen.getByTestId('value-0')).toBeInTheDocument();
     expect(screen.getByTestId('value-0')).toHaveTextContent('K1');
@@ -98,6 +120,147 @@ describe('AdminMenus', () => {
     expect(screen.getByText('adminFunctions.menus.editItemDialogHeader')).toBeInTheDocument();
     expect(screen.getByTestId('edit-menu-item-input-value')).toBeInTheDocument();
     expect(screen.getByTestId('edit-menu-item-input-value')).toHaveValue('option.K1');
+  });
+
+  it('saves menu item overrides in the active language', async () => {
+    translations.language = 'sv';
+    const { user } = await render();
+
+    await user.click(screen.getByTestId('admin-menus-edit-button-id-1'));
+    const input = screen.getByTestId('edit-menu-item-input-value');
+    await user.clear(input);
+    await user.type(input, 'Svensk etikett');
+
+    mockedAxios.mockResolvedValue({ data: [] });
+    await user.click(screen.getByTestId('submit-menu-item-button'));
+    await waitFor(() =>
+      expect(mockedAxios).toHaveBeenCalledWith(
+        expect.objectContaining({
+          method: 'POST',
+          url: expect.stringMatching(/\/translation-overrides\/$/),
+          data: {
+            overrides: [
+              {
+                language: 'sv',
+                target: { kind: 'label', listType: 'categories', itemId: '1' },
+                content: 'Svensk etikett',
+              },
+              {
+                language: 'sv',
+                target: { kind: 'description', listType: 'categories', itemId: '1' },
+                content: 'projectData.category.K1',
+              },
+            ],
+          },
+        }),
+      ),
+    );
+  });
+
+  it('preserves tooltip edits on rerender and reloads them when the translation changes', async () => {
+    translations.categoryTooltip = '<p>Original <strong>tooltip</strong></p>';
+    const user = userEvent.setup();
+    const store = setupStore();
+    const card = () => (
+      <Provider store={store}>
+        <AdminMenusCard
+          path="/categories/"
+          listType="categories"
+          onEditMenuItem={vi.fn()}
+          onAddMenuItem={vi.fn()}
+          onDeleteMenuItem={vi.fn()}
+        />
+      </Provider>
+    );
+    const { rerender } = renderComponent(card());
+    const input = screen.getByLabelText('adminFunctions.translations.categoryTooltip');
+    expect(input).toHaveValue('Original **tooltip**');
+
+    await user.clear(input);
+    await user.type(input, 'Draft');
+    rerender(card());
+    expect(input).toHaveValue('Draft');
+
+    mockedAxios.mockResolvedValueOnce({ data: {} }).mockResolvedValueOnce({ data: {} });
+    await user.click(screen.getByTestId('save-category-tooltip'));
+    await waitFor(() =>
+      expect(mockedAxios).toHaveBeenCalledWith(
+        expect.objectContaining({
+          method: 'POST',
+          url: expect.stringMatching(/\/translation-overrides\/$/),
+          data: {
+            language: 'fi',
+            target: { kind: 'tooltip', name: 'category' },
+            content: [{ type: 'paragraph', children: [{ type: 'text', text: 'Draft' }] }],
+          },
+        }),
+      ),
+    );
+    await waitFor(() => expect(screen.getByTestId('reset-category-tooltip')).toBeEnabled());
+    await user.click(screen.getByTestId('reset-category-tooltip'));
+    await waitFor(() =>
+      expect(mockedAxios).toHaveBeenCalledWith(
+        expect.objectContaining({
+          method: 'POST',
+          data: {
+            language: 'fi',
+            target: { kind: 'tooltip', name: 'category' },
+            reset: true,
+          },
+        }),
+      ),
+    );
+
+    translations.categoryTooltip = '<p>Updated <strong>tooltip</strong></p>';
+    rerender(card());
+    expect(screen.getByLabelText('adminFunctions.translations.categoryTooltip')).toHaveValue(
+      'Updated **tooltip**',
+    );
+  });
+
+  it('saves and resets the specified tooltip and clears the draft when the target changes', async () => {
+    translations.language = 'sv';
+    const user = userEvent.setup();
+    const store = setupStore();
+    const editor = (name: 'category' | 'priority') => (
+      <Provider store={store}>
+        <TooltipEditor name={name} label={`${name} label`} tooltipHtml="<p>Original</p>" />
+      </Provider>
+    );
+    const { rerender } = renderComponent(editor('priority'));
+    const input = screen.getByLabelText('priority label');
+    await user.clear(input);
+    await user.type(input, 'Priority draft');
+
+    mockedAxios.mockResolvedValueOnce({ data: {} }).mockResolvedValueOnce({ data: {} });
+    await user.click(screen.getByTestId('save-priority-tooltip'));
+    await waitFor(() =>
+      expect(mockedAxios).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: {
+            language: 'sv',
+            target: { kind: 'tooltip', name: 'priority' },
+            content: [{ type: 'paragraph', children: [{ type: 'text', text: 'Priority draft' }] }],
+          },
+        }),
+      ),
+    );
+    await waitFor(() => expect(screen.getByTestId('reset-priority-tooltip')).toBeEnabled());
+    await user.click(screen.getByTestId('reset-priority-tooltip'));
+    await waitFor(() =>
+      expect(mockedAxios).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: {
+            language: 'sv',
+            target: { kind: 'tooltip', name: 'priority' },
+            reset: true,
+          },
+        }),
+      ),
+    );
+
+    rerender(editor('category'));
+    expect(screen.getByLabelText('category label')).toHaveValue('Original');
   });
 
   it('updates responsible person options immediately after adding a responsible person via admin menu', async () => {

@@ -4,14 +4,14 @@ import { initReactI18next } from 'react-i18next';
 import Backend from 'i18next-http-backend';
 
 import translationFI from './i18n/fi.json';
-import translationSE from './i18n/se.json';
+import translationSV from './i18n/sv.json';
 
 const resources = {
   fi: {
     translation: translationFI,
   },
-  se: {
-    translation: translationSE,
+  sv: {
+    translation: translationSV,
   },
 };
 
@@ -23,6 +23,8 @@ i18n
   // init i18next
   .init({
     fallbackLng: 'fi',
+    supportedLngs: ['fi', 'sv'],
+    load: 'languageOnly',
     resources: resources,
   });
 

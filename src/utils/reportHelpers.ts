@@ -883,6 +883,7 @@ const getExtraRows = (project: IPlanningRow, categoriesFromSlice: IListItem[] | 
         plannedBudgetsForCategories: getPlannedBudgetsByCategories(project, key.value),
         id: `category-${key.id}-${project.id}`,
         name: translateOption(t, key.value),
+        categoryValue: key.value,
         projects: [],
         type: 'category',
       });
@@ -1912,6 +1913,7 @@ const getOperationalEnvironmentAnalysisSummaryData = (
       categories.push({
         id: row.id,
         name: row.name,
+        categoryValue: row.categoryValue,
         type: row.type,
         data: {
           costForecast: row.plannedBudgetsForCategories?.plannedCostForecast ?? 0,
@@ -2252,10 +2254,10 @@ export const operationalEnvironmentAnalysisTableRows = (
         {};
 
       masterClass.categories.forEach((category) => {
-        const name = category.name;
+        const name = category.categoryValue ?? category.name;
 
         if (!cleanClassData[name]) {
-          cleanClassData[name] = { ...category, id: `${masterClass.id}-${category.name}-sum` };
+          cleanClassData[name] = { ...category, id: `${masterClass.id}-${name}-sum` };
         } else {
           Object.keys(category.data).forEach((keyString) => {
             const key = keyString as keyof IOperationalEnvironmentAnalysisSummaryCategoryRowData;
@@ -2661,7 +2663,11 @@ const generateSummaryRows = (summaryData: IOperationalEnvironmentAnalysisSummary
     };
 
     classRow.categories.forEach((category) => {
-      const categoryName = translateCategoryDescription(t, category.name);
+      const categoryName = translateCategoryDescription(
+        t,
+        category.categoryValue ?? category.name,
+        category.name,
+      );
 
       const tempRow = {
         name: category.name,
@@ -2679,7 +2685,7 @@ const generateSummaryRows = (summaryData: IOperationalEnvironmentAnalysisSummary
         initial7: category.data.initial7,
       };
 
-      if (category.name.includes('K5')) {
+      if ((category.categoryValue ?? category.name).includes('K5')) {
         updateCategoryFiveTotals(categoryFiveTotal, category);
 
         categoryRowsK5.push(tempRow);

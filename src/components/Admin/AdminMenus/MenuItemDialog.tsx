@@ -10,10 +10,22 @@ import {
   usePostMenuListItemMutation,
 } from '@/api/listsApi';
 import { notifyError, notifySuccess } from '@/reducers/notificationSlice';
-import { Button, ButtonVariant, Dialog, TextInput } from 'hds-react';
+import { Button, ButtonVariant, Dialog, TextArea, TextInput } from 'hds-react';
 import { TFunction } from 'i18next';
 import { ChangeEvent, FC, memo, useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import {
+  translationOverrideApi,
+  useCreateTranslationLookupItemMutation,
+  useSaveTranslationOverridesMutation,
+} from '@/api/translationOverrideApi';
+import { getListsThunk } from '@/reducers/listsSlice';
+import { supportsListDescription, translateListDescription } from '@/utils/optionTranslation';
+import {
+  ITranslationOverrideRequest,
+  TranslationOverrideListType,
+} from '@/interfaces/translationOverrideInterfaces';
+import type { Language } from '@/i18n/language';
 
 interface ModifyMenuItemDialogProps {
   dialogState: DialogState;
@@ -36,12 +48,15 @@ const AddOrEditMenuItemDialog: FC<ModifyMenuItemDialogProps> = ({
   dialogState,
   dialogMessages,
 }) => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const translationLanguage = (i18n.resolvedLanguage ?? 'fi') as Language;
   const dispatch = useAppDispatch();
-  const [patchMenuListItem] = usePatchMenuListItemMutation();
-  const [postMenuListItem] = usePostMenuListItemMutation();
+  const [createTranslationLookupItem] = useCreateTranslationLookupItemMutation();
+  const [saveTranslationOverrides] = useSaveTranslationOverridesMutation();
   const { Header, Content, ActionButtons } = Dialog;
   const [menuItemName, setMenuItemName] = useState<string>(dialogState.value);
+  const [menuItemCode, setMenuItemCode] = useState<string>(dialogState.rawValue ?? '');
+  const [description, setDescription] = useState<string>('');
   const [submitAttempted, setSubmitAttempted] = useState<boolean>(false);
   const [prevDialogState, setPrevDialogState] = useState(dialogState);
   const editableItemId = dialogState.menuItemId;
@@ -49,6 +64,12 @@ const AddOrEditMenuItemDialog: FC<ModifyMenuItemDialogProps> = ({
   if (prevDialogState !== dialogState) {
     setPrevDialogState(dialogState);
     setMenuItemName(dialogState.value);
+    setMenuItemCode(dialogState.rawValue ?? '');
+    setDescription(
+      supportsListDescription(dialogState.listType)
+        ? translateListDescription(t, dialogState.listType, dialogState.rawValue ?? '')
+        : '',
+    );
   }
 
   const onSetMenuItemName = useCallback(
@@ -59,20 +80,71 @@ const AddOrEditMenuItemDialog: FC<ModifyMenuItemDialogProps> = ({
   const onSaveMenuItemChange = useCallback(async () => {
     setSubmitAttempted(true);
     if (!menuItemName || !dialogState.listType) return;
+    if (dialogState.mode === 'add' && !menuItemCode) return;
     try {
       if (dialogState.mode === 'edit') {
-        await patchMenuListItem({
-          request: { value: menuItemName },
-          path: dialogState.path,
-          id: editableItemId,
-          listType: dialogState.listType,
-        }).unwrap();
+        const overrides: ITranslationOverrideRequest[] = [
+          {
+            language: translationLanguage,
+            target: {
+              kind: 'label' as const,
+              listType: dialogState.listType as TranslationOverrideListType,
+              itemId: editableItemId,
+            },
+            content: menuItemName.trim(),
+          },
+        ];
+        if (supportsListDescription(dialogState.listType) && description.trim()) {
+          overrides.push({
+            language: translationLanguage,
+            target: {
+              kind: 'description',
+              listType: dialogState.listType as TranslationOverrideListType,
+              itemId: editableItemId,
+            },
+            content: description.trim(),
+          });
+        }
+        await saveTranslationOverrides({ overrides }).unwrap();
+
+        const rawValue = dialogState.rawValue;
+        if (rawValue) {
+          i18n.addResourceBundle(
+            translationLanguage,
+            'translation',
+            { option: { [rawValue]: menuItemName.trim() } },
+            true,
+            true,
+          );
+          i18n.emit('languageChanged', translationLanguage);
+        }
+
+        dispatch(
+          translationOverrideApi.util.updateQueryData(
+            'getTranslationOverrides',
+            translationLanguage,
+            (draft) => {
+              const listType = dialogState.listType as TranslationOverrideListType;
+              draft.listLabels ??= {};
+              draft.listLabels[listType] ??= {};
+              if (rawValue) draft.listLabels[listType][editableItemId] = menuItemName.trim();
+
+              if (supportsListDescription(listType) && description.trim()) {
+                draft.listDescriptions ??= {};
+                draft.listDescriptions[listType] ??= {};
+                draft.listDescriptions[listType][editableItemId] = description.trim();
+              }
+            },
+          ),
+        );
       } else {
-        await postMenuListItem({
-          request: { value: menuItemName },
-          path: dialogState.path,
-          listType: dialogState.listType,
+        await createTranslationLookupItem({
+          language: translationLanguage,
+          listType: dialogState.listType as TranslationOverrideListType,
+          code: menuItemCode.trim(),
+          label: menuItemName.trim(),
         }).unwrap();
+        await dispatch(getListsThunk());
       }
       setMenuItemName('');
       setSubmitAttempted(false);
@@ -98,17 +170,21 @@ const AddOrEditMenuItemDialog: FC<ModifyMenuItemDialogProps> = ({
     }
   }, [
     menuItemName,
-    dialogState.path,
+    menuItemCode,
+    description,
     dispatch,
-    patchMenuListItem,
-    postMenuListItem,
+    createTranslationLookupItem,
+    saveTranslationOverrides,
     handleClose,
     dialogMessages.submitError,
     dialogMessages.submitSuccessTitle,
     dialogMessages.submitSuccessMessage,
     dialogState.mode,
-    editableItemId,
     dialogState.listType,
+    dialogState.rawValue,
+    editableItemId,
+    translationLanguage,
+    i18n,
   ]);
 
   return (
@@ -122,9 +198,32 @@ const AddOrEditMenuItemDialog: FC<ModifyMenuItemDialogProps> = ({
     >
       <Header id={dialogMessages.titleId} title={dialogMessages.dialogHeader} />
       <Content>
+        {dialogState.mode === 'add' && (
+          <TextInput
+            id={`${dialogMessages.dialogInputId}-code`}
+            className="mb-4"
+            label={t('adminFunctions.translations.code')}
+            value={menuItemCode}
+            onChange={(event) => setMenuItemCode(event.target.value)}
+            data-testid={`${dialogMessages.dialogInputId}-code`}
+            errorText={getFieldError(t, submitAttempted, menuItemCode)}
+            invalid={getFieldError(t, submitAttempted, menuItemCode) !== undefined}
+            required
+          />
+        )}
+        {dialogState.mode === 'edit' && dialogState.rawValue && (
+          <TextInput
+            id={`${dialogMessages.dialogInputId}-raw-value`}
+            className="mb-4"
+            label={t('adminFunctions.translations.code')}
+            value={dialogState.rawValue}
+            disabled
+          />
+        )}
         <TextInput
           id={`${dialogMessages.dialogInputId}-value`}
-          label={t(`adminFunctions.menus.inputLabel.value.${dialogState.mode}`)}
+          className="mb-4"
+          label={t('adminFunctions.translations.label')}
           value={menuItemName}
           onChange={onSetMenuItemName}
           data-testid={`${dialogMessages.dialogInputId}-value`}
@@ -132,6 +231,14 @@ const AddOrEditMenuItemDialog: FC<ModifyMenuItemDialogProps> = ({
           invalid={getFieldError(t, submitAttempted, menuItemName) !== undefined}
           required
         />
+        {supportsListDescription(dialogState.listType) && (
+          <TextArea
+            id={`${dialogMessages.dialogInputId}-description`}
+            label={t('adminFunctions.translations.description')}
+            value={description}
+            onChange={(event) => setDescription(event.target.value)}
+          />
+        )}
       </Content>
       <ActionButtons>
         <Button onClick={onSaveMenuItemChange} data-testid="submit-menu-item-button">

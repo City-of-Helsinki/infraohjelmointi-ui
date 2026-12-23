@@ -11,6 +11,7 @@ import { DeleteCell, EditCell, OrderCell } from './AdminMenusTableActionButtons'
 import { AdminMenusCardProps } from '@/interfaces/menuItemsInterfaces';
 import { IPerson } from '@/interfaces/personsInterfaces';
 import { getAdminMenuItemDisplayValue, getPersonTypeDialogValues } from '@/utils/adminMenusUtils';
+import TooltipEditor, { TooltipEditorProps } from './TooltipEditor';
 
 const AdminMenusCard: FC<AdminMenusCardProps> = ({
   path,
@@ -50,6 +51,7 @@ const AdminMenusCard: FC<AdminMenusCardProps> = ({
           id={item.id}
           listType={listType}
           personTypeDialogValues={personTypeDialogValues}
+          rawValue={'value' in item ? item.value : undefined}
         />
       ),
       deleteCell: (
@@ -72,6 +74,14 @@ const AdminMenusCard: FC<AdminMenusCardProps> = ({
     { key: 'editCell', headerName: t('edit') },
     { key: 'deleteCell', headerName: t('delete') },
   ];
+
+  const tooltipEditors: Record<string, TooltipEditorProps> = {
+    categories: {
+      name: 'category',
+      label: t('adminFunctions.translations.categoryTooltip'),
+      tooltipHtml: t('projectForm.categoryTooltip'),
+    },
+  };
 
   return (
     <Card
@@ -100,6 +110,8 @@ const AdminMenusCard: FC<AdminMenusCardProps> = ({
       >
         {t('adminFunctions.menus.addRowButton')}
       </Button>
+
+      {tooltipEditors[listType] && <TooltipEditor {...tooltipEditors[listType]} />}
     </Card>
   );
 };

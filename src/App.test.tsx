@@ -1,5 +1,6 @@
 import axios from 'axios';
 import { act, waitFor } from '@testing-library/react';
+import i18n from 'i18next';
 
 import {
   renderWithProviders,
@@ -69,6 +70,10 @@ const render = async () =>
   );
 
 describe('App', () => {
+  beforeAll(async () => {
+    await i18n.init({ fallbackLng: 'fi', resources: {} });
+  });
+
   beforeEach(() => {
     mockGetResponseProvider();
   });
