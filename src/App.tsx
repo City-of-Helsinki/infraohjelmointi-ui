@@ -6,7 +6,7 @@ import Loader from '@/components/Loader';
 import { Search } from '@/components/Search';
 import { useAppDispatch, useAppSelector } from './hooks/common';
 import { Route, Routes } from 'react-router';
-import { getListsThunk } from './reducers/listsSlice';
+import { getListsThunk, selectLists } from './reducers/listsSlice';
 import {
   setCoordinationClasses,
   setForcedToFrameClasses,
@@ -64,7 +64,6 @@ import { MAINTENANCE_MODE } from './config/env';
 import { useGetTranslationOverridesQuery } from './api/translationOverrideApi';
 import { applyTranslationOverrides } from './utils/translationOverrides';
 import type { Language } from './i18n/language';
-import { selectLists } from './reducers/listsSlice';
 import { useTranslation } from 'react-i18next';
 
 const LOADING_APP_ID = 'loading-app-data';

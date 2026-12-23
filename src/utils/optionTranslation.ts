@@ -24,7 +24,7 @@ export const getListDescriptionTranslationPath = (
   listType: TranslationOverrideListType,
   name: string,
 ): string[] | undefined => {
-  if (!Object.prototype.hasOwnProperty.call(listDescriptionTranslationPaths, listType)) {
+  if (!Object.hasOwn(listDescriptionTranslationPaths, listType)) {
     return undefined;
   }
   return listDescriptionTranslationPaths[listType]?.(name);
@@ -33,7 +33,7 @@ export const getListDescriptionTranslationPath = (
 export const supportsListDescription = (
   listType?: string,
 ): listType is TranslationOverrideListType =>
-  !!listType && Object.prototype.hasOwnProperty.call(listDescriptionTranslationPaths, listType);
+  !!listType && Object.hasOwn(listDescriptionTranslationPaths, listType);
 
 export const translateListDescription = (
   t: TFunction,

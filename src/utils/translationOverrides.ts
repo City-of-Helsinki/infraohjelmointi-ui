@@ -69,6 +69,7 @@ export const htmlTooltipToParagraphs = (html: string): ITooltipParagraph[] => {
       .replace(/&gt;/g, '>')
       .replace(/&quot;/g, '"')
       .replace(/&#39;/g, "'");
+  const stripTags = (text: string) => text.replace(/<[^<>]*>/g, '');
 
   const paragraphs = [...html.matchAll(/<p[^>]*>([\s\S]*?)<\/p>/gi)].map((match) =>
     decodeEntities(match[1]),
@@ -86,16 +87,16 @@ export const htmlTooltipToParagraphs = (html: string): ITooltipParagraph[] => {
         if (match.index > lastIndex) {
           children.push({
             type: 'text',
-            text: line.slice(lastIndex, match.index).replace(/<[^>]+>/g, ''),
+            text: stripTags(line.slice(lastIndex, match.index)),
           });
         }
-        children.push({ type: 'bold', text: match[1].replace(/<[^>]+>/g, '') });
+        children.push({ type: 'bold', text: stripTags(match[1]) });
         lastIndex = pattern.lastIndex;
       }
       if (lastIndex < line.length) {
         children.push({
           type: 'text',
-          text: line.slice(lastIndex).replace(/<[^>]+>/g, ''),
+          text: stripTags(line.slice(lastIndex)),
         });
       }
       return { type: 'paragraph' as const, children };
@@ -108,6 +109,9 @@ const setNestedResourceValue = (
   path: string[],
   value: string,
 ) => {
+  const lastSegment = path.at(-1);
+  if (lastSegment === undefined) return;
+
   let currentResource = resource;
   for (const segment of path.slice(0, -1)) {
     const nestedResource = currentResource[segment] as Record<string, unknown> | undefined;
@@ -119,7 +123,7 @@ const setNestedResourceValue = (
       currentResource = newResource;
     }
   }
-  currentResource[path[path.length - 1]] = value;
+  currentResource[lastSegment] = value;
 };
 
 export const applyTranslationOverrides = (
