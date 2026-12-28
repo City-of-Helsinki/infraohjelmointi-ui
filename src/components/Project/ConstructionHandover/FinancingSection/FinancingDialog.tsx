@@ -32,7 +32,7 @@ import { yupResolver } from '@hookform/resolvers/yup';
 import { Controller, Resolver, useForm } from 'react-hook-form';
 import * as yup from 'yup';
 
-const createFinancingValidationSchema = (requiredMessage: string) =>
+const createFinancingValidationSchema = (requiredMessage: string, invalidValueMessage: string) =>
   yup.object({
     financer: yup.string().defined().test('required', requiredMessage, Boolean),
     budgetItem: yup
@@ -59,7 +59,12 @@ const createFinancingValidationSchema = (requiredMessage: string) =>
     budget: yup
       .string()
       .defined()
-      .test('valid-budget', requiredMessage, (value) => parseCurrency(value) !== null),
+      .test('required', requiredMessage, (value) => Boolean(value?.trim()))
+      .test(
+        'valid-budget',
+        invalidValueMessage,
+        (value) => !value?.trim() || parseCurrency(value) !== null,
+      ),
     id: yup.string().defined(),
   });
 
@@ -136,7 +141,10 @@ const AddOrEditRowDialog: FC<FinancingDialogModifyProps> = ({
   const { Header, Content, ActionButtons } = Dialog;
   const validationSchema = useMemo(
     () =>
-      createFinancingValidationSchema(t('constructionHandoverForm.financingSection.requiredField')),
+      createFinancingValidationSchema(
+        t('constructionHandoverForm.financingSection.requiredField'),
+        t('validation.invalidValue'),
+      ),
     [t],
   );
   const formMethods = useForm<FinancingRowValues>({
@@ -380,7 +388,9 @@ const AddOrEditRowDialog: FC<FinancingDialogModifyProps> = ({
               onChange={field.onChange}
               onBlur={() => {
                 field.onBlur();
-                field.onChange(formatBudgetEuro(field.value));
+                if (parseCurrency(field.value) !== null) {
+                  field.onChange(formatBudgetEuro(field.value));
+                }
               }}
               data-testid="financing-dialog-budget-input"
               errorText={errors.budget?.message}

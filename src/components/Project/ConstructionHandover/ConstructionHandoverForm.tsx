@@ -204,8 +204,11 @@ function ConstructionHandoverForm({
     });
   }
 
-  function saveDraft() {
+  async function saveDraft() {
     resetTransitionValidation();
+    if (!(await formMethods.trigger('totalCost'))) {
+      return;
+    }
     return submitForm(getValues());
   }
 
@@ -243,6 +246,9 @@ function ConstructionHandoverForm({
     }
 
     resetTransitionValidation();
+    if (isDirty && !(await formMethods.trigger('totalCost'))) {
+      return;
+    }
     const error = await submitFormBeforeStatusTransition(getValues());
     if (error) {
       return;

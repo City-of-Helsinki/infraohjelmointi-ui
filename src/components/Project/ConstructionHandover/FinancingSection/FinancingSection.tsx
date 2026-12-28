@@ -1,6 +1,6 @@
 import { FormSectionTitle, TextField } from '@/components/shared';
 import { Button, ButtonVariant, IconPlus, Table, IconAngleDown, IconAngleUp } from 'hds-react';
-import { FocusEvent, memo, useCallback, useMemo, useState } from 'react';
+import { FocusEvent, memo, useCallback, useEffect, useMemo, useState } from 'react';
 import { useFieldArray, useFormContext } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import {
@@ -23,7 +23,8 @@ interface IFinancingSectionProps {
 
 const FinancingSection = ({ canEditHandover }: IFinancingSectionProps) => {
   const { t } = useTranslation();
-  const { control, setValue, watch } = useFormContext<IConstructionHandoverForm>();
+  const { control, getFieldState, setValue, trigger, watch } =
+    useFormContext<IConstructionHandoverForm>();
   const financingPartyOptions = useOptions('financingParties');
   const projectTypeQualifierOptions = useOptions('typeQualifiers');
   const { fields, append, update, remove } = useFieldArray<
@@ -246,9 +247,16 @@ const FinancingSection = ({ canEditHandover }: IFinancingSectionProps) => {
 
   const totalCostRawValue = watch('totalCost') ?? '';
 
+  useEffect(() => {
+    if (getFieldState('totalCost').invalid) {
+      void trigger('totalCost');
+    }
+  }, [getFieldState, totalCostRawValue, trigger]);
+
   const onTotalCostBlur = (e: FocusEvent<HTMLInputElement>) => {
-    const formattedValue = formatBudgetEuro(e.target.value);
-    setValue('totalCost', formattedValue, { shouldDirty: true });
+    if (parseCurrency(e.target.value) !== null) {
+      setValue('totalCost', formatBudgetEuro(e.target.value), { shouldDirty: true });
+    }
   };
 
   return (

@@ -280,6 +280,54 @@ describe('FinancingDialog', () => {
     });
   });
 
+  it('requires fixing budget to a valid value before saving after correction', async () => {
+    const user = userEvent.setup();
+    mockPostFinancingRow.mockResolvedValue({ id: 'created-44' });
+
+    render(
+      <FinancingDialog
+        handleClose={vi.fn()}
+        dialogState={{
+          open: true,
+          mode: 'add',
+          itemId: '',
+          values: {
+            financer: 'OTHER',
+            description: 'Budget',
+            budgetItem: '',
+            projectNumber: '',
+            budget: '100',
+            id: '',
+          },
+        }}
+        onRowSaved={vi.fn()}
+        onRowDeleted={vi.fn()}
+      />,
+    );
+
+    const budget = screen.getByTestId('financing-dialog-budget-input');
+    fireEvent.change(budget, { target: { value: '12abc' } });
+    fireEvent.blur(budget);
+    expect(budget).toHaveValue('12abc');
+
+    await user.click(screen.getByTestId('submit-financing-row-button'));
+    expect(await screen.findByText('validation.invalidValue')).toBeVisible();
+    expect(mockPostFinancingRow).not.toHaveBeenCalled();
+    expect(budget).toHaveValue('12abc');
+
+    fireEvent.change(budget, { target: { value: '1000,5' } });
+    await waitFor(() =>
+      expect(screen.queryByText('validation.invalidValue')).not.toBeInTheDocument(),
+    );
+    await user.click(screen.getByTestId('submit-financing-row-button'));
+
+    await waitFor(() => {
+      expect(mockPostFinancingRow).toHaveBeenCalledWith(
+        expect.objectContaining({ budget: '1000.50' }),
+      );
+    });
+  });
+
   it('does not save a whitespace-only other-financer description', async () => {
     const user = userEvent.setup();
 

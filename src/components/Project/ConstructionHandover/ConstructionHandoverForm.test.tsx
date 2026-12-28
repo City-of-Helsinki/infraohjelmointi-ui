@@ -356,6 +356,39 @@ describe('ConstructionHandoverForm submit', () => {
       );
     });
   });
+
+  it('blocks draft saving if total cost value is invalid, until corrected', async () => {
+    mockPatchConstructionHandover.mockReturnValue({ unwrap: () => Promise.resolve() });
+    await act(async () => setupConstructionHandoverForm({ name: '', totalCost: 75000 }));
+
+    const totalCost = screen.getByRole('textbox', { name: /constructionHandoverForm\.totalCost/i });
+    fireEvent.change(totalCost, { target: { value: '12abc' } });
+    fireEvent.blur(totalCost);
+    expect(totalCost).toHaveValue('12abc');
+    expect(screen.getByTestId('totalCost')).not.toHaveTextContent('validation.invalidValue');
+
+    fireEvent.click(screen.getByRole('button', { name: 'constructionHandoverForm.saveDraft' }));
+    await waitFor(() =>
+      expect(screen.getByTestId('totalCost')).toHaveTextContent('validation.invalidValue'),
+    );
+    expect(mockPatchConstructionHandover).not.toHaveBeenCalled();
+    expect(screen.getByTestId('name')).not.toHaveTextContent('validation.required');
+    expect(totalCost).toHaveValue('12abc');
+
+    fireEvent.change(totalCost, { target: { value: '1000,5' } });
+    await waitFor(() =>
+      expect(screen.getByTestId('totalCost')).not.toHaveTextContent('validation.invalidValue'),
+    );
+    fireEvent.blur(totalCost);
+    expect(totalCost).toHaveValue('1 000,50€');
+
+    fireEvent.click(screen.getByRole('button', { name: 'constructionHandoverForm.saveDraft' }));
+    await waitFor(() => {
+      expect(mockPatchConstructionHandover).toHaveBeenCalledWith(
+        expect.objectContaining({ data: expect.objectContaining({ totalCost: 1000.5, name: '' }) }),
+      );
+    });
+  });
 });
 
 describe('ConstructionHandoverForm financing rows', () => {
@@ -498,6 +531,25 @@ describe('ConstructionHandoverForm status transitions', () => {
   beforeEach(() => {
     mockTransitionConstructionHandoverStatus.mockClear();
     mockPatchConstructionHandover.mockClear();
+  });
+
+  it('blocks forward submission when total cost is invalid', async () => {
+    await act(async () =>
+      setupConstructionHandoverForm({ status: ConstructionHandoverStatus.SUBMITTED_TO_PROGRAMMER }),
+    );
+    const totalCost = screen.getByRole('textbox', { name: /constructionHandoverForm\.totalCost/i });
+    fireEvent.change(totalCost, { target: { value: '12abc' } });
+    fireEvent.blur(totalCost);
+    fireEvent.click(
+      screen.getByRole('button', { name: 'constructionHandoverForm.submitToConstruction' }),
+    );
+
+    await waitFor(() =>
+      expect(screen.getByTestId('totalCost')).toHaveTextContent('validation.invalidValue'),
+    );
+    expect(totalCost).toHaveValue('12abc');
+    expect(mockPatchConstructionHandover).not.toHaveBeenCalled();
+    expect(mockTransitionConstructionHandoverStatus).not.toHaveBeenCalled();
   });
 
   it('validates on forward submission, clears corrected errors, and dismisses errors for drafts', async () => {
@@ -915,6 +967,29 @@ describe('ConstructionHandoverForm status transitions', () => {
       mockIsConfirmed.mockResolvedValue(true);
       mockPatchConstructionHandover.mockReset();
       mockPatchConstructionHandover.mockReturnValue({ unwrap: () => Promise.resolve() });
+    });
+
+    it('does not save invalid total cost when returning with pending changes', async () => {
+      await act(async () =>
+        setupConstructionHandoverForm(
+          { status: ConstructionHandoverStatus.SUBMITTED_TO_PROGRAMMER },
+          constructionPersonProjectOverrides,
+          plannerState,
+        ),
+      );
+      const totalCost = screen.getByRole('textbox', {
+        name: /constructionHandoverForm\.totalCost/i,
+      });
+      fireEvent.change(totalCost, { target: { value: '12abc' } });
+      fireEvent.blur(totalCost);
+      fireEvent.click(screen.getByRole('button', { name: returnButtonName }));
+
+      await waitFor(() =>
+        expect(screen.getByTestId('totalCost')).toHaveTextContent('validation.invalidValue'),
+      );
+      expect(totalCost).toHaveValue('12abc');
+      expect(mockPatchConstructionHandover).not.toHaveBeenCalled();
+      expect(mockTransitionConstructionHandoverStatus).not.toHaveBeenCalled();
     });
 
     it.each([
