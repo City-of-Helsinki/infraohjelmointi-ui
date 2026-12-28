@@ -8,7 +8,11 @@ export const invalidDateMessage = () => i18n.t('validation.invalidDate');
 export const invalidEmailMessage = () => i18n.t('validation.invalidEmail');
 
 yup.setLocale({
-  mixed: { required: requiredMessage },
+  mixed: {
+    required: requiredMessage,
+    notType: () => i18n.t('validation.invalidValue'),
+    notNull: () => i18n.t('validation.invalidValue'),
+  },
   string: {
     max: ({ max }) => i18n.t('validation.maxLength', { value: max }),
   },

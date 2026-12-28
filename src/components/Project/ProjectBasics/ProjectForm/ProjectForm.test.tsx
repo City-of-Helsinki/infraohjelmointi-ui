@@ -37,6 +37,7 @@ import * as projectApiHooks from '@/api/projectApi';
 import { mockUser } from '@/mocks/mockUsers';
 import { AppStore } from '@/store';
 import { IPerson } from '@/interfaces/personsInterfaces';
+import { IUser } from '@/interfaces/userInterfaces';
 import { mockAllSapCostsProject } from '@/mocks/mockSapCosts';
 import { moveBudgetBackwards, moveBudgetForwards } from './financesUtils';
 import * as userRoleHelpers from '@/utils/userRoleHelpers';
@@ -68,10 +69,12 @@ const render = async (
     project = mockProject.data,
     mode = 'edit',
     hashTags = mockHashTags.data,
+    user = mockUser.data,
   }: {
     project?: IProject;
     mode?: 'edit' | 'new';
     hashTags?: IHashTagsResponse | null;
+    user?: IUser;
   } = {
     project: mockProject.data,
     mode: 'edit',
@@ -114,7 +117,7 @@ const render = async (
             isSaving: false,
             mode,
           },
-          auth: { user: mockUser.data, error: null },
+          auth: { user, error: null },
           lists: {
             phases: mockProjectPhases.data,
             types: mockProjectTypes.data,
@@ -289,6 +292,33 @@ describe('projectForm', () => {
     expect(within(await findByTestId('sapProject')).getByRole('textbox').tagName).toBe('INPUT');
     expect(await findByTestId('programmed-0')).toBeEnabled();
   });
+
+  it.each([
+    { classIds: ['test-sub-class-1'], canEdit: true },
+    { classIds: ['another-class'], canEdit: false },
+    { classIds: [], canEdit: false },
+  ])(
+    'uses the restricted programmer class assignments for edit access: $classIds',
+    async ({ classIds, canEdit }) => {
+      const user = {
+        ...mockUser.data,
+        is_restricted_programmer: true,
+        restricted_class_ids: classIds,
+      };
+      const { findByTestId, queryByTestId } = await render({ user });
+
+      const form = await findByTestId('project-form');
+      if (canEdit) {
+        expect(form).not.toHaveClass('viewer-only-project-form');
+        expect(await findByTestId('submit-project-button')).toBeInTheDocument();
+        expect(within(await findByTestId('masterClass')).getByRole('combobox')).toBeEnabled();
+      } else {
+        expect(form).toHaveClass('viewer-only-project-form');
+        expect(queryByTestId('submit-project-button')).not.toBeInTheDocument();
+        expect(within(await findByTestId('masterClass')).getByRole('textbox')).toBeDisabled();
+      }
+    },
+  );
 
   it('fills the fields with existing project data', async () => {
     const { findByDisplayValue, findByText, findAllByText, findByTestId } = await render();
@@ -595,7 +625,7 @@ describe('projectForm', () => {
     'constructionCostForecast',
     'constructionWorkQuantity',
   ])(
-    'shows a whole number error and does not patch when %s has non-numeric characters',
+    'shows a translated validation error and does not patch when %s has non-numeric characters',
     async (fieldName) => {
       const { user, findByRole, findByTestId } = await render();
 
@@ -604,12 +634,64 @@ describe('projectForm', () => {
       await user.type(field, '20a5');
       await user.click(await findByTestId('submit-project-button'));
 
-      expect(
-        await within(await findByTestId(fieldName)).findByText('validation.wholeNumber'),
-      ).toBeInTheDocument();
+      const message =
+        fieldName === 'planningStartYear' || fieldName === 'constructionEndYear'
+          ? 'validation.year'
+          : 'validation.wholeNumber';
+      expect(await within(await findByTestId(fieldName)).findByText(message)).toBeInTheDocument();
       expect(mockedAxios.patch).not.toHaveBeenCalled();
     },
   );
+
+  it('preserves saved financial numbers on submit and validates them after editing', async () => {
+    const project = {
+      ...mockProject.data,
+      planningCostForecast: 8000,
+      planningWorkQuantity: 10,
+      constructionCostForecast: 200,
+      constructionWorkQuantity: 909,
+      costForecast: 500,
+    } as unknown as IProject;
+    const expectedDescription = 'Updated description';
+    mockedAxios.patch.mockResolvedValueOnce({
+      data: { ...project, description: expectedDescription },
+    });
+
+    const { user, findByRole, findByTestId } = await render({ project });
+    const descriptionField = await findByRole('textbox', {
+      name: getFormField('description'),
+    });
+    await user.clear(descriptionField);
+    await user.type(descriptionField, expectedDescription);
+    await setPhaseToProposalForSubmit(user, findByTestId);
+    await user.click(await findByTestId('submit-project-button'));
+
+    await waitFor(() => expect(mockedAxios.patch).toHaveBeenCalledTimes(1));
+    const request = mockedAxios.patch.mock.lastCall![1] as IProjectRequest;
+    expect(request.description).toBe(expectedDescription);
+    for (const field of [
+      'planningCostForecast',
+      'planningWorkQuantity',
+      'constructionCostForecast',
+      'constructionWorkQuantity',
+      'costForecast',
+    ]) {
+      expect(request[field]).toBeUndefined();
+    }
+
+    mockedAxios.patch.mockClear();
+    const planningCostField = await findByRole('textbox', {
+      name: getFormField('planningCostForecast'),
+    });
+    await user.clear(planningCostField);
+    await user.type(planningCostField, '20a5');
+    await user.click(await findByTestId('submit-project-button'));
+
+    expect(
+      await within(await findByTestId('planningCostForecast')).findByText('validation.wholeNumber'),
+    ).toBeInTheDocument();
+    expect(mockedAxios.patch).not.toHaveBeenCalled();
+  });
 
   it('can patch a SelectField', async () => {
     const expectedValue = {
@@ -1484,7 +1566,16 @@ describe('projectForm', () => {
     });
 
     it('selecting budget overrun reason other than otherReason disables and clears otherBudgetOverrunReason field', async () => {
-      const { user } = await render();
+      const otherReason = mockBudgetOverrunReasons.data.find(
+        (reason) => reason.value === 'otherReason',
+      )!;
+      const { user } = await render({
+        project: {
+          ...mockProject.data,
+          budgetOverrunReason: otherReason,
+          otherBudgetOverrunReason: 'Previous reason',
+        },
+      });
 
       const otherBudgetOverrunReasonField = await screen.findByRole('textbox', {
         name: getFormField('otherBudgetOverrunReason'),
@@ -1493,11 +1584,10 @@ describe('projectForm', () => {
         name: /budgetOverrunReason/i,
       });
 
-      await user.click(budgetOverrunReasonSelect);
-      await user.click(await screen.findByText('otherReason'));
-
+      expect(otherBudgetOverrunReasonField).toBeEnabled();
+      expect(otherBudgetOverrunReasonField).toHaveValue('Previous reason');
+      await user.clear(otherBudgetOverrunReasonField);
       await user.type(otherBudgetOverrunReasonField, 'Some reason');
-      expect(otherBudgetOverrunReasonField).toHaveValue('Some reason');
 
       await user.click(budgetOverrunReasonSelect);
       await user.click(await screen.findByText('earlierSchedule'));

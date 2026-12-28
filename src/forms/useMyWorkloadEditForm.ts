@@ -21,13 +21,21 @@ const useMyWorkloadEditForm = (
   const { t } = useTranslation();
   const schema = useMemo(() => {
     const optionalText = yup.string().defined();
-    const numericText = optionalText
-      .test(
-        'whole-number',
-        t('validation.wholeNumber'),
-        (value) => !value || /^\d+(\.0{1,2})?$/.test(value),
+    const optionalNumeric = yup
+      .mixed<string | number>(
+        (value): value is string | number => typeof value === 'string' || typeof value === 'number',
       )
-      .max(10, t('validation.maxLength', { value: 10 }));
+      .nullable()
+      .typeError(t('validation.wholeNumber'));
+    const numericText = optionalNumeric.test('numeric-validation', function (value) {
+      if (value == null || value === '' || typeof value === 'number') return true;
+      if (value.length > 10) {
+        return this.createError({ message: t('validation.maxLength', { value: 10 }) });
+      }
+      return /^\d+(\.0{1,2})?$/.test(value)
+        ? true
+        : this.createError({ message: t('validation.wholeNumber') });
+    });
 
     const dateField = (required: boolean, fieldName: keyof IMyWorkloadEditFormValues) =>
       yup
@@ -94,12 +102,12 @@ const useMyWorkloadEditForm = (
           return !hasDetails || Boolean(value);
         },
       ),
-      planningCostForecast: viewType === 'planning' ? numericText : yup.string().optional(),
+      planningCostForecast: viewType === 'planning' ? numericText : optionalNumeric,
       planningPhaseId: viewType === 'planning' ? optionalText : yup.string().optional(),
-      planningWorkQuantity: viewType === 'planning' ? numericText : yup.string().optional(),
-      constructionCostForecast: viewType === 'construction' ? numericText : yup.string().optional(),
+      planningWorkQuantity: viewType === 'planning' ? numericText : optionalNumeric,
+      constructionCostForecast: viewType === 'construction' ? numericText : optionalNumeric,
       constructionPhaseId: viewType === 'construction' ? optionalText : yup.string().optional(),
-      constructionWorkQuantity: viewType === 'construction' ? numericText : yup.string().optional(),
+      constructionWorkQuantity: viewType === 'construction' ? numericText : optionalNumeric,
     };
 
     return yup.object(allFields).required() as unknown as yup.ObjectSchema<

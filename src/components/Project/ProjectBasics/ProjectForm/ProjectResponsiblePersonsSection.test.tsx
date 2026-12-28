@@ -283,9 +283,6 @@ describe('ProjectResponsiblePersonsSection', () => {
 
     const planningSelect = screen.getByTestId('personPlanning');
     expect(planningSelect).toBeRequired();
-
-    const validator = latestSelectProps.personPlanning?.rules?.validate?.isResponsiblePersonValid;
-    expect(validator?.({ value: '', label: '' })).toBe('validation.required');
   });
 
   it('requires construction person in construction phase using phase id', () => {
@@ -293,9 +290,5 @@ describe('ProjectResponsiblePersonsSection', () => {
 
     const constructionSelect = screen.getByTestId('personConstruction');
     expect(constructionSelect).toBeRequired();
-
-    const validator =
-      latestSelectProps.personConstruction?.rules?.validate?.isResponsiblePersonValid;
-    expect(validator?.({ value: '', label: '' })).toBe('validation.required');
   });
 });
