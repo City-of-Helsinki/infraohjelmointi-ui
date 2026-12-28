@@ -91,17 +91,22 @@ export const createProjectFormValidationSchema = ({
       },
     );
   const numericTextSchema = (maxLength: number, allowZeroDecimals = false) =>
-    yup.string().test('numeric-validation', function (value) {
-      if (value == null || value === '') return true;
-      const pattern = allowZeroDecimals ? /^\d+(\.0{1,2})?$/ : /^\d+$/;
-      if (!pattern.test(value)) {
-        return this.createError({ message: t('validation.wholeNumber') });
-      }
-      if (value.length > maxLength) {
-        return this.createError({ message: t('validation.maxLength', { value: maxLength }) });
-      }
-      return true;
-    });
+    yup
+      .mixed<string | number>()
+      .nullable()
+      .test('numeric-validation', function (value) {
+        if (value == null || value === '' || typeof value === 'number') return true;
+        if (typeof value !== 'string') {
+          return this.createError({ message: t('validation.wholeNumber') });
+        }
+        if (value.length > maxLength) {
+          return this.createError({ message: t('validation.maxLength', { value: maxLength }) });
+        }
+        const pattern = allowZeroDecimals ? /^\d+(\.0{1,2})?$/ : /^\d+$/;
+        return pattern.test(value)
+          ? true
+          : this.createError({ message: t('validation.wholeNumber') });
+      });
   const validatePlanningStartYear = (year: number, values: IProjectForm): string | true => {
     if (values.constructionEndYear && year > Number.parseInt(values.constructionEndYear, 10)) {
       return t('validation.isBefore', { value: t('validation.constructionEndYear') });
@@ -134,33 +139,36 @@ export const createProjectFormValidationSchema = ({
   };
 
   const yearSchema = (field: 'planningStartYear' | 'constructionEndYear') =>
-    yup.string().test('year-validation', function (value) {
-      const { phase } = this.parent as IProjectForm;
-      const phaseId = phase?.value ?? '';
-      const required = phaseResolver.phasesThatNeedYearBounds.includes(phaseId);
-      if (value == null || value === '') {
-        return required ? this.createError({ message: requiredMessage(field) }) : true;
-      }
-      if (!/^\d+$/.test(value)) {
-        return this.createError({ message: t('validation.wholeNumber') });
-      }
+    yup
+      .string()
+      .typeError(t('validation.year'))
+      .test('year-validation', function (value) {
+        const { phase } = this.parent as IProjectForm;
+        const phaseId = phase?.value ?? '';
+        const required = phaseResolver.phasesThatNeedYearBounds.includes(phaseId);
+        if (value == null || value === '') {
+          return required ? this.createError({ message: requiredMessage(field) }) : true;
+        }
+        if (!/^\d+$/.test(value)) {
+          return this.createError({ message: t('validation.year') });
+        }
 
-      const year = Number.parseInt(value, 10);
-      const minMax = validateMaxNumber(3000, t);
-      if (year < minMax.min.value) {
-        return this.createError({ message: minMax.min.message });
-      }
-      if (year > minMax.max.value) {
-        return this.createError({ message: minMax.max.message });
-      }
+        const year = Number.parseInt(value, 10);
+        const minMax = validateMaxNumber(3000, t);
+        if (year < minMax.min.value) {
+          return this.createError({ message: minMax.min.message });
+        }
+        if (year > minMax.max.value) {
+          return this.createError({ message: minMax.max.message });
+        }
 
-      const values = this.parent as IProjectForm;
-      const result =
-        field === 'planningStartYear'
-          ? validatePlanningStartYear(year, values)
-          : validateConstructionEndYear(year, values);
-      return result === true ? true : this.createError({ message: result });
-    });
+        const values = this.parent as IProjectForm;
+        const result =
+          field === 'planningStartYear'
+            ? validatePlanningStartYear(year, values)
+            : validateConstructionEndYear(year, values);
+        return result === true ? true : this.createError({ message: result });
+      });
 
   const validateScheduleYearChange = (
     formField: keyof IProjectForm,
@@ -208,6 +216,7 @@ export const createProjectFormValidationSchema = ({
   ) =>
     yup
       .string()
+      .typeError(t('validation.invalidDate'))
       .nullable()
       .test('schedule-date-validation', function (date = null) {
         const values = this.parent as IProjectForm;
@@ -407,15 +416,7 @@ export const createProjectFormValidationSchema = ({
       planningWorkQuantity: numericTextSchema(10, true),
       constructionCostForecast: numericTextSchema(10, true),
       constructionWorkQuantity: numericTextSchema(10, true),
-      costForecast: yup.string().test('realized-cost-validation', function (value) {
-        if (value == null || value === '') return true;
-        if (value.length > 15) {
-          return this.createError({ message: t('validation.maxLength', { value: 15 }) });
-        }
-        return /^\d+(\.0{1,2})?$/.test(value)
-          ? true
-          : this.createError({ message: t('validation.wholeNumber') });
-      }),
+      costForecast: numericTextSchema(15, true),
       budgetOverrunReason: optionSchema('budgetOverrunReason').test(
         'other-reason-required',
         t('validation.required', { field: t('projectForm.otherBudgetOverrunReason') }),

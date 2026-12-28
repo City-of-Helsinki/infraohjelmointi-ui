@@ -105,20 +105,47 @@ describe('ProjectForm Yup validation schema', () => {
     'planningWorkQuantity',
     'constructionCostForecast',
     'constructionWorkQuantity',
+    'costForecast',
   ])('preserves zero-decimal validation for %s', async (field) => {
     const projectValues = values(proposalPhase.id);
 
-    for (const validValue of ['500', '500.0', '500.00']) {
+    for (const validValue of [0, 500, '500', '500.0', '500.00', '', null, undefined]) {
       await expect(
         schema.validateAt(field, { ...projectValues, [field]: validValue }, { strict: true }),
       ).resolves.toBe(validValue);
     }
 
-    for (const invalidValue of ['500.5', '500.000', '500.']) {
+    for (const invalidValue of ['500.5', '500.000', '500.', '20a5', '5e2', '   ']) {
       await expect(
         schema.validateAt(field, { ...projectValues, [field]: invalidValue }, { strict: true }),
       ).rejects.toMatchObject({ message: 'validation.wholeNumber' });
     }
+
+    const maxLength = field === 'costForecast' ? 15 : 10;
+    for (const input of ['1'.repeat(maxLength + 1), 'a'.repeat(maxLength + 1)]) {
+      await expect(
+        schema.validateAt(field, { ...projectValues, [field]: input }, { strict: true }),
+      ).rejects.toMatchObject({ message: 'validation.maxLength' });
+    }
+    const boundaryValue = '1'.repeat(maxLength);
+    await expect(
+      schema.validateAt(field, { ...projectValues, [field]: boundaryValue }, { strict: true }),
+    ).resolves.toBe(boundaryValue);
+  });
+
+  it('validates hkrId as an optional five-character identifier and preserves leading zeros', async () => {
+    const projectValues = values(proposalPhase.id);
+    for (const hkrId of ['', '12345', '00123', 0, 12345, 123456]) {
+      await expect(
+        schema.validateAt('hkrId', { ...projectValues, hkrId }, { strict: true }),
+      ).resolves.toBe(hkrId);
+    }
+    await expect(
+      schema.validateAt('hkrId', { ...projectValues, hkrId: '123456' }, { strict: true }),
+    ).rejects.toMatchObject({ message: 'validation.maxLength' });
+    await expect(
+      schema.validateAt('hkrId', { ...projectValues, hkrId: '20a5' }, { strict: true }),
+    ).rejects.toMatchObject({ message: 'validation.wholeNumber' });
   });
 
   it('requires the explanation only for the other budget-overrun reason', async () => {
@@ -188,7 +215,8 @@ describe('ProjectForm Yup validation schema', () => {
   it('validates year formats, bounds, and related dates in order', async () => {
     const projectValues = values(proposalPhase.id);
     for (const [field, input, overrides, message] of [
-      ['planningStartYear', 'abc', {}, 'validation.wholeNumber'],
+      ['planningStartYear', 'abc', {}, 'validation.year'],
+      ['constructionEndYear', 'abc', {}, 'validation.year'],
       ['planningStartYear', '3001', {}, 'validation.maxValue'],
       ['planningStartYear', '2027', { constructionEndYear: '2026' }, 'validation.isBefore'],
       [

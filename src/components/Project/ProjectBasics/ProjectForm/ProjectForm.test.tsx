@@ -625,7 +625,7 @@ describe('projectForm', () => {
     'constructionCostForecast',
     'constructionWorkQuantity',
   ])(
-    'shows a whole number error and does not patch when %s has non-numeric characters',
+    'shows a translated validation error and does not patch when %s has non-numeric characters',
     async (fieldName) => {
       const { user, findByRole, findByTestId } = await render();
 
@@ -634,12 +634,64 @@ describe('projectForm', () => {
       await user.type(field, '20a5');
       await user.click(await findByTestId('submit-project-button'));
 
-      expect(
-        await within(await findByTestId(fieldName)).findByText('validation.wholeNumber'),
-      ).toBeInTheDocument();
+      const message =
+        fieldName === 'planningStartYear' || fieldName === 'constructionEndYear'
+          ? 'validation.year'
+          : 'validation.wholeNumber';
+      expect(await within(await findByTestId(fieldName)).findByText(message)).toBeInTheDocument();
       expect(mockedAxios.patch).not.toHaveBeenCalled();
     },
   );
+
+  it('preserves saved financial numbers on submit and validates them after editing', async () => {
+    const project = {
+      ...mockProject.data,
+      planningCostForecast: 8000,
+      planningWorkQuantity: 10,
+      constructionCostForecast: 200,
+      constructionWorkQuantity: 909,
+      costForecast: 500,
+    } as unknown as IProject;
+    const expectedDescription = 'Updated description';
+    mockedAxios.patch.mockResolvedValueOnce({
+      data: { ...project, description: expectedDescription },
+    });
+
+    const { user, findByRole, findByTestId } = await render({ project });
+    const descriptionField = await findByRole('textbox', {
+      name: getFormField('description'),
+    });
+    await user.clear(descriptionField);
+    await user.type(descriptionField, expectedDescription);
+    await setPhaseToProposalForSubmit(user, findByTestId);
+    await user.click(await findByTestId('submit-project-button'));
+
+    await waitFor(() => expect(mockedAxios.patch).toHaveBeenCalledTimes(1));
+    const request = mockedAxios.patch.mock.lastCall![1] as IProjectRequest;
+    expect(request.description).toBe(expectedDescription);
+    for (const field of [
+      'planningCostForecast',
+      'planningWorkQuantity',
+      'constructionCostForecast',
+      'constructionWorkQuantity',
+      'costForecast',
+    ]) {
+      expect(request[field]).toBeUndefined();
+    }
+
+    mockedAxios.patch.mockClear();
+    const planningCostField = await findByRole('textbox', {
+      name: getFormField('planningCostForecast'),
+    });
+    await user.clear(planningCostField);
+    await user.type(planningCostField, '20a5');
+    await user.click(await findByTestId('submit-project-button'));
+
+    expect(
+      await within(await findByTestId('planningCostForecast')).findByText('validation.wholeNumber'),
+    ).toBeInTheDocument();
+    expect(mockedAxios.patch).not.toHaveBeenCalled();
+  });
 
   it('can patch a SelectField', async () => {
     const expectedValue = {
