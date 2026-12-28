@@ -27,13 +27,6 @@
   cursor: pointer;
 }
 
-.dialog-textarea {
-  height: 150px;
-  padding: 10px;
-  border: 1px solid black;
-  resize: none;
-}
-
 #add-note-button {
   margin-right: 10px;
 }

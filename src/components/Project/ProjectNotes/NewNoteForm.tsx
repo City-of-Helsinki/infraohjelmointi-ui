@@ -37,13 +37,23 @@ const ProjectNewNoteForm = () => {
   );
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)}>
+    <form onSubmit={handleSubmit(onSubmit)} noValidate>
       <div className="new-note-form-container">
         <div className="mb-6 w-full" data-testid="new-note-textarea">
           <Controller
             name="content"
             control={control}
-            render={({ field }) => <TextArea {...field} id="textarea" label={t('writeNote')} />}
+            render={({ field, fieldState: { error } }) => (
+              <TextArea
+                {...field}
+                id="textarea"
+                label={t('writeNote')}
+                invalid={!!error}
+                errorText={error?.message}
+                aria-invalid={!!error}
+                aria-required="true"
+              />
+            )}
           />
         </div>
         {isPostingNoteImage ? null : <FileInput id="note-file-input" handleChange={setFiles} />}
