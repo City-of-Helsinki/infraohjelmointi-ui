@@ -2,10 +2,14 @@ import { IListItem } from './common';
 import { IPerson } from './personsInterfaces';
 import { ISapCost } from './sapCostsInterfaces';
 
+export type ProjectProgrammeSummaryStatus = 'NOT_STARTED' | 'IN_PROGRESS' | 'READY';
+
 export interface IProject {
   id: string;
   planningPath?: string | null;
   projectReadiness: number;
+  readonly projectProgrammeStatus?: ProjectProgrammeSummaryStatus;
+  readonly projectProgrammeStatusLabel?: string;
   hkrId: string | null;
   sapProject?: string;
   sapNetwork: Array<string>;
