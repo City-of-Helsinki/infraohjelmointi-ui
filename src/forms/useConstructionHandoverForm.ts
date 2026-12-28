@@ -7,10 +7,11 @@ import {
 import { IOption } from '@/interfaces/common';
 import { yupResolver } from '@hookform/resolvers/yup';
 import * as yup from 'yup';
+import i18n from 'i18next';
 import { useMemo } from 'react';
 import { listItemToOption, personToOption } from '@/utils/common';
 import { formatDateToHds } from '@/utils/dates';
-import { formatBudgetEuro } from '@/utils/currencyUtils';
+import { formatBudgetEuro, parseCurrency } from '@/utils/currencyUtils';
 import { isConstructionHandoverLocked } from '@/components/Project/ConstructionHandover/constructionHandoverUtils';
 import { requiredOption, requiredText } from '@/utils/yupValidation';
 
@@ -75,7 +76,14 @@ export default function useConstructionHandoverForm(
         .defined(),
       personPlanning: requiredPerson,
       personFinancing: requiredPerson,
-      totalCost: yup.string().defined(),
+      totalCost: yup
+        .string()
+        .defined()
+        .test(
+          'valid-budget',
+          () => i18n.t('validation.invalidValue'),
+          (value) => !value || parseCurrency(value) !== null,
+        ),
       linkDesignDrawings: yup.string().defined(),
       linkCostAllocation: yup.string().defined(),
       linkContractBoundaries: yup.string().defined(),

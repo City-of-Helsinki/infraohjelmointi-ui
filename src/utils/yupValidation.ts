@@ -2,12 +2,12 @@ import * as yup from 'yup';
 import { IOption } from '@/interfaces/common';
 import { requiredMessage } from './yupLocale';
 
-export const requiredText = (label: string) =>
+export const requiredText = (label: string, message?: string) =>
   yup
     .string()
     .label(label)
-    .required()
-    .test('required', requiredMessage, (value) => Boolean(value?.trim()));
+    .required(message ?? requiredMessage)
+    .test('required', message ?? requiredMessage, (value) => Boolean(value?.trim()));
 
 export const requiredOption = (label: string) =>
   yup
