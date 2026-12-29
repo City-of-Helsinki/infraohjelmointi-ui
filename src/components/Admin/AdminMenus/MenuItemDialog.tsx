@@ -87,7 +87,7 @@ const AddOrEditMenuItemDialog: FC<ModifyMenuItemDialogProps> = ({
           {
             language: translationLanguage,
             target: {
-              kind: 'label' as const,
+              targetType: 'label' as const,
               listType: dialogState.listType as TranslationOverrideListType,
               itemId: editableItemId,
             },
@@ -98,7 +98,7 @@ const AddOrEditMenuItemDialog: FC<ModifyMenuItemDialogProps> = ({
           overrides.push({
             language: translationLanguage,
             target: {
-              kind: 'description',
+              targetType: 'description',
               listType: dialogState.listType as TranslationOverrideListType,
               itemId: editableItemId,
             },

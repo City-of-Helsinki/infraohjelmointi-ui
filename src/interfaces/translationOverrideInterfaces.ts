@@ -12,12 +12,12 @@ export type TranslationOverrideListType =
 
 export type TranslationOverrideTarget =
   | {
-      kind: 'label' | 'description';
+      targetType: 'label' | 'description';
       listType: TranslationOverrideListType;
       itemId: string;
     }
   | {
-      kind: 'tooltip';
+      targetType: 'tooltip';
       name: 'category' | 'priority';
     };
 

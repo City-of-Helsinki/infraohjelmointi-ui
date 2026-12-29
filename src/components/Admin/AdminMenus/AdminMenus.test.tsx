@@ -142,12 +142,12 @@ describe('AdminMenus', () => {
             overrides: [
               {
                 language: 'sv',
-                target: { kind: 'label', listType: 'categories', itemId: '1' },
+                target: { targetType: 'label', listType: 'categories', itemId: '1' },
                 content: 'Svensk etikett',
               },
               {
                 language: 'sv',
-                target: { kind: 'description', listType: 'categories', itemId: '1' },
+                target: { targetType: 'description', listType: 'categories', itemId: '1' },
                 content: 'projectData.category.K1',
               },
             ],
@@ -190,7 +190,7 @@ describe('AdminMenus', () => {
           url: expect.stringMatching(/\/translation-overrides\/$/),
           data: {
             language: 'fi',
-            target: { kind: 'tooltip', name: 'category' },
+            target: { targetType: 'tooltip', name: 'category' },
             content: [{ type: 'paragraph', children: [{ type: 'text', text: 'Draft' }] }],
           },
         }),
@@ -204,7 +204,7 @@ describe('AdminMenus', () => {
           method: 'POST',
           data: {
             language: 'fi',
-            target: { kind: 'tooltip', name: 'category' },
+            target: { targetType: 'tooltip', name: 'category' },
             reset: true,
           },
         }),
@@ -239,7 +239,7 @@ describe('AdminMenus', () => {
         expect.objectContaining({
           data: {
             language: 'sv',
-            target: { kind: 'tooltip', name: 'priority' },
+            target: { targetType: 'tooltip', name: 'priority' },
             content: [{ type: 'paragraph', children: [{ type: 'text', text: 'Priority draft' }] }],
           },
         }),
@@ -252,7 +252,7 @@ describe('AdminMenus', () => {
         expect.objectContaining({
           data: {
             language: 'sv',
-            target: { kind: 'tooltip', name: 'priority' },
+            target: { targetType: 'tooltip', name: 'priority' },
             reset: true,
           },
         }),

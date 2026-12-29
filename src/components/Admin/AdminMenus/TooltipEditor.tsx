@@ -11,7 +11,7 @@ import {
 import type { Language } from '@/i18n/language';
 
 export interface TooltipEditorProps {
-  name: Extract<TranslationOverrideTarget, { kind: 'tooltip' }>['name'];
+  name: Extract<TranslationOverrideTarget, { targetType: 'tooltip' }>['name'];
   label: string;
   tooltipHtml: string;
 }
@@ -30,7 +30,7 @@ const TooltipEditorForm: FC<TooltipEditorProps> = ({ name, label, tooltipHtml })
     if (!paragraphs.length) return;
     await saveTranslationOverride({
       language: translationLanguage,
-      target: { kind: 'tooltip', name },
+      target: { targetType: 'tooltip', name },
       content: paragraphs,
     }).unwrap();
   };
@@ -38,7 +38,7 @@ const TooltipEditorForm: FC<TooltipEditorProps> = ({ name, label, tooltipHtml })
   const resetTooltip = async () => {
     await saveTranslationOverride({
       language: translationLanguage,
-      target: { kind: 'tooltip', name },
+      target: { targetType: 'tooltip', name },
       reset: true,
     }).unwrap();
   };
