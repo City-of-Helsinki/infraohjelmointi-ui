@@ -364,30 +364,44 @@ describe('Planning project phase permissions', () => {
     vi.restoreAllMocks();
   });
 
-  it.each([
-    ['K51', 'K5.1'],
-    ['K.1', 'K.1'],
-    ['A {{name}} $t(option.design)', 'A {{name}} $t(option.design)'],
-  ])('displays the category %s as %s', (value, label) => {
-    const store = setupStore({
-      auth: { user: createMockUserWithAdGroups([UserRole.VIEWER]), error: null },
-    });
-    const project = { ...mockProject.data, category: { id: 'category-id', value } };
+  it.each([true, false])(
+    'keeps the budget in its slot with priority present: %s',
+    (hasPriority) => {
+      const store = setupStore({
+        auth: { user: createMockUserWithAdGroups([UserRole.VIEWER]), error: null },
+      });
+      const project = {
+        ...mockProject.data,
+        priority: hasPriority ? { id: 'priority-id', value: 'high' } : { id: '', value: '' },
+      };
 
-    render(
-      <Provider store={store}>
-        <MemoryRouter>
-          <table>
-            <tbody>
-              <ProjectRow project={project} parentId="test-group" sapCosts={{}} />
-            </tbody>
-          </table>
-        </MemoryRouter>
-      </Provider>,
-    );
+      render(
+        <Provider store={store}>
+          <MemoryRouter>
+            <table>
+              <tbody>
+                <ProjectRow project={project} parentId="test-group" sapCosts={{}} />
+              </tbody>
+            </table>
+          </MemoryRouter>
+        </Provider>,
+      );
 
-    expect(screen.getByTestId(`category-${project.id}`)).toHaveTextContent(label);
-  });
+      const budget = screen.getByTestId(`available-frame-budget-${project.id}`);
+      const budgetSlot = budget.closest('.project-budget');
+      const priority = screen.queryByTestId(`priority-${project.id}`);
+
+      expect(budgetSlot).toBeInTheDocument();
+      expect(budgetSlot?.parentElement).toHaveClass('project-right-icons-container');
+      if (hasPriority) {
+        expect(priority?.closest('.project-priority')?.parentElement).toBe(
+          budgetSlot?.parentElement,
+        );
+      } else {
+        expect(priority).not.toBeInTheDocument();
+      }
+    },
+  );
 
   it.each(permissionCases)(
     'preserves phase permissions for $name',

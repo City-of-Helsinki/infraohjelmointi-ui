@@ -13,8 +13,6 @@ import { useOptions } from '@/hooks/useOptions';
 import { useProjectPhaseValidation } from '@/hooks/useProjectValidation';
 import TooltipWrapper from '../HoverTooltip/TooltipWrapper';
 import { PatchProjectTrigger } from './ProjectCell';
-import { useTranslation } from 'react-i18next';
-import { translateOption } from '@/utils/optionTranslation';
 
 const PRIORITY_VALUE_MAP: Record<string, string> = {
   high: '1',
@@ -42,7 +40,6 @@ interface IProjectHeadProps {
 }
 
 const ProjectHead: FC<IProjectHeadProps> = ({ project, sums, isReadOnly, patchProject }) => {
-  const { t } = useTranslation();
   const { costEstimateBudget, availableFrameBudget } = sums;
   const phases = useOptions('phases');
   const dispatch = useAppDispatch();
@@ -121,10 +118,11 @@ const ProjectHead: FC<IProjectHeadProps> = ({ project, sums, isReadOnly, patchPr
             {project.name}
           </Link>
         </div>
-        {/* Category & Budgets */}
+        {/* Priority & Budgets */}
         <div className="project-right-icons-container">
           {project.priority && priorityTagText && (
             <TooltipWrapper
+              className="project-priority"
               translationKey={`tooltips.priority.${priorityTooltipTextKey?.toLowerCase()}`}
             >
               <CustomTag
@@ -137,17 +135,8 @@ const ProjectHead: FC<IProjectHeadProps> = ({ project, sums, isReadOnly, patchPr
               />
             </TooltipWrapper>
           )}
-          <div>
-            {project.category && (
-              <CustomTag
-                text={translateOption(t, project.category.value)}
-                weight={'light'}
-                id={`category-${project.id}`}
-              />
-            )}
-          </div>
           <TooltipWrapper
-            className="flex flex-col"
+            className="project-budget flex flex-col"
             translationKey={`tooltips.totalBudgets.project`}
           >
             <span data-testid={`available-frame-budget-${project.id}`}>{availableFrameBudget}</span>
