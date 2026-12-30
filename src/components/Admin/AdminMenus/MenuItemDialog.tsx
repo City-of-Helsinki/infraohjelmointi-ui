@@ -81,6 +81,12 @@ const AddOrEditMenuItemDialog: FC<ModifyMenuItemDialogProps> = ({
     setSubmitAttempted(true);
     if (!menuItemName || !dialogState.listType) return;
     if (dialogState.mode === 'add' && !menuItemCode) return;
+
+    const supportsDescription = supportsListDescription(dialogState.listType);
+    const trimmedDescription = description.trim();
+
+    if (supportsDescription && !trimmedDescription) return;
+
     try {
       if (dialogState.mode === 'edit') {
         const overrides: ITranslationOverrideRequest[] = [
@@ -94,7 +100,7 @@ const AddOrEditMenuItemDialog: FC<ModifyMenuItemDialogProps> = ({
             content: menuItemName.trim(),
           },
         ];
-        if (supportsListDescription(dialogState.listType) && description.trim()) {
+        if (supportsDescription) {
           overrides.push({
             language: translationLanguage,
             target: {
@@ -102,7 +108,7 @@ const AddOrEditMenuItemDialog: FC<ModifyMenuItemDialogProps> = ({
               listType: dialogState.listType as TranslationOverrideListType,
               itemId: editableItemId,
             },
-            content: description.trim(),
+            content: trimmedDescription,
           });
         }
         await saveTranslationOverrides({ overrides }).unwrap();
@@ -129,10 +135,10 @@ const AddOrEditMenuItemDialog: FC<ModifyMenuItemDialogProps> = ({
               draft.listLabels[listType] ??= {};
               if (rawValue) draft.listLabels[listType][editableItemId] = menuItemName.trim();
 
-              if (supportsListDescription(listType) && description.trim()) {
+              if (supportsDescription) {
                 draft.listDescriptions ??= {};
                 draft.listDescriptions[listType] ??= {};
-                draft.listDescriptions[listType][editableItemId] = description.trim();
+                draft.listDescriptions[listType][editableItemId] = trimmedDescription;
               }
             },
           ),
@@ -237,6 +243,9 @@ const AddOrEditMenuItemDialog: FC<ModifyMenuItemDialogProps> = ({
             label={t('adminFunctions.translations.description')}
             value={description}
             onChange={(event) => setDescription(event.target.value)}
+            required
+            errorText={getFieldError(t, submitAttempted, description)}
+            invalid={getFieldError(t, submitAttempted, description) !== undefined}
           />
         )}
       </Content>
