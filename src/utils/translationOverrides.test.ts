@@ -3,6 +3,7 @@ import i18n from 'i18next';
 import { setupStore } from '@/store';
 import {
   applyTranslationOverrides,
+  getTooltipValidationError,
   htmlTooltipToParagraphs,
   textToTooltipParagraphs,
   tooltipParagraphsToText,
@@ -39,6 +40,29 @@ describe('translation tooltip formatting', () => {
         children: [{ type: 'text', text: 'Normal text' }],
       },
     ]);
+  });
+
+  it.each([
+    ['', 'adminFunctions.translations.tooltipRequired'],
+    ['\n  \n', 'adminFunctions.translations.tooltipRequired'],
+    ['** **', 'adminFunctions.translations.tooltipRequired'],
+    [Array(31).fill('text').join('\n'), 'adminFunctions.translations.tooltipTooManyParagraphs'],
+    ['**x**y'.repeat(50) + '**x**', 'adminFunctions.translations.tooltipTooManySegments'],
+    ['Text <tag>', 'adminFunctions.translations.tooltipHtmlNotAllowed'],
+    ['x'.repeat(10001), 'adminFunctions.translations.tooltipTooLong'],
+  ])('validates tooltip content before saving', (text, error) => {
+    expect(getTooltipValidationError(textToTooltipParagraphs(text))).toBe(error);
+  });
+
+  it('accepts content at the API limits, counting Unicode characters like the backend', () => {
+    expect(
+      getTooltipValidationError(textToTooltipParagraphs(Array(30).fill('text').join('\n'))),
+    ).toBeUndefined();
+    expect(getTooltipValidationError(textToTooltipParagraphs('**x**y'.repeat(50)))).toBeUndefined();
+    expect(getTooltipValidationError(textToTooltipParagraphs('a'.repeat(10000)))).toBeUndefined();
+    expect(getTooltipValidationError(textToTooltipParagraphs('a'.repeat(10001)))).toBe(
+      'adminFunctions.translations.tooltipTooLong',
+    );
   });
 });
 

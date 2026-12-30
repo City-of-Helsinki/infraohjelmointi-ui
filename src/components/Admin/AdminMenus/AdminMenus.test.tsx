@@ -5,7 +5,7 @@ import TooltipEditor from './TooltipEditor';
 import { setupStore, RootState } from '@/store';
 import { act } from 'react';
 import { Route } from 'react-router';
-import { render as renderComponent, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render as renderComponent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Provider } from 'react-redux';
 import { useOptions } from '@/hooks/useOptions';
@@ -245,6 +245,16 @@ describe('AdminMenus', () => {
         }),
       ),
     );
+    await waitFor(() =>
+      expect(store.getState().notifications).toEqual([
+        expect.objectContaining({
+          color: 'success',
+          title: 'tooltipSaveSuccess',
+          message: 'tooltipSaveSuccess',
+          type: 'toast',
+        }),
+      ]),
+    );
     await waitFor(() => expect(screen.getByTestId('reset-priority-tooltip')).toBeEnabled());
     await user.click(screen.getByTestId('reset-priority-tooltip'));
     await waitFor(() =>
@@ -261,6 +271,67 @@ describe('AdminMenus', () => {
 
     rerender(editor('category'));
     expect(screen.getByLabelText('category label')).toHaveValue('Original');
+  });
+
+  it('shows validation errors and retains the draft without sending an invalid tooltip', async () => {
+    const user = userEvent.setup();
+    renderComponent(
+      <Provider store={setupStore()}>
+        <TooltipEditor name="category" label="Tooltip" tooltipHtml="<p>Original</p>" />
+      </Provider>,
+    );
+    const input = screen.getByLabelText('Tooltip');
+    fireEvent.change(input, { target: { value: 'Text <tag>' } });
+    await user.click(screen.getByTestId('save-category-tooltip'));
+
+    expect(
+      screen.getByText('adminFunctions.translations.tooltipHtmlNotAllowed'),
+    ).toBeInTheDocument();
+    expect(input).toHaveValue('Text <tag>');
+    expect(mockedAxios).not.toHaveBeenCalled();
+
+    fireEvent.change(input, { target: { value: 'Valid text' } });
+    expect(
+      screen.queryByText('adminFunctions.translations.tooltipHtmlNotAllowed'),
+    ).not.toBeInTheDocument();
+    mockedAxios.mockResolvedValueOnce({ data: {} });
+    await user.click(screen.getByTestId('save-category-tooltip'));
+    await waitFor(() => expect(mockedAxios).toHaveBeenCalledTimes(1));
+  });
+
+  it('shows save and reset failures and clears the error on a successful retry', async () => {
+    const user = userEvent.setup();
+    const store = setupStore();
+    renderComponent(
+      <Provider store={store}>
+        <TooltipEditor name="category" label="Tooltip" tooltipHtml="<p>Original</p>" />
+      </Provider>,
+    );
+    mockedAxios.mockRejectedValueOnce({ status: 400, message: 'Bad request' });
+    await user.click(screen.getByTestId('save-category-tooltip'));
+    expect(
+      await screen.findByText('adminFunctions.translations.tooltipSaveError'),
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText('Tooltip')).toHaveValue('Original');
+    expect(store.getState().notifications).toEqual([]);
+
+    mockedAxios.mockRejectedValueOnce({ status: 500, message: 'Server error' });
+    await user.click(screen.getByTestId('reset-category-tooltip'));
+    expect(
+      await screen.findByText('adminFunctions.translations.tooltipResetError'),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText('adminFunctions.translations.tooltipSaveError'),
+    ).not.toBeInTheDocument();
+
+    mockedAxios.mockResolvedValueOnce({ data: {} });
+    await user.click(screen.getByTestId('reset-category-tooltip'));
+    await waitFor(() =>
+      expect(
+        screen.queryByText('adminFunctions.translations.tooltipResetError'),
+      ).not.toBeInTheDocument(),
+    );
+    expect(store.getState().notifications).toEqual([]);
   });
 
   it('updates responsible person options immediately after adding a responsible person via admin menu', async () => {

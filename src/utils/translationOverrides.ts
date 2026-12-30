@@ -61,6 +61,25 @@ export const textToTooltipParagraphs = (text: string): ITooltipParagraph[] => {
     }));
 };
 
+export const getTooltipValidationError = (paragraphs: ITooltipParagraph[]): string | undefined => {
+  if (!paragraphs.length) return 'adminFunctions.translations.tooltipRequired';
+  if (paragraphs.length > 30) return 'adminFunctions.translations.tooltipTooManyParagraphs';
+  if (paragraphs.some((paragraph) => paragraph.children.length > 100)) {
+    return 'adminFunctions.translations.tooltipTooManySegments';
+  }
+  const text = paragraphs.flatMap((paragraph) => paragraph.children.map((segment) => segment.text));
+  if (!text.some((segment) => segment.trim())) {
+    return 'adminFunctions.translations.tooltipRequired';
+  }
+  if (text.some((segment) => /[<>]/.test(segment))) {
+    return 'adminFunctions.translations.tooltipHtmlNotAllowed';
+  }
+  if (text.reduce((length, segment) => length + Array.from(segment).length, 0) > 10000) {
+    return 'adminFunctions.translations.tooltipTooLong';
+  }
+  return undefined;
+};
+
 export const htmlTooltipToParagraphs = (html: string): ITooltipParagraph[] => {
   const decodeEntities = (text: string) =>
     text
