@@ -4,6 +4,7 @@ import { IPerson } from './personsInterfaces';
 
 const ADMIN_MENUS_MENU_TYPE = [
   'categories',
+  'priorities',
   'types',
   'programs',
   'constructionProcurementMethods',
@@ -25,6 +26,7 @@ type ReorderableListType = keyof Pick<
   | 'constructionProcurementMethods'
   | 'staraProcurementReasons'
   | 'categories'
+  | 'priorities'
   | 'projectQualityLevels'
   | 'budgetOverrunReasons'
   | 'constructionPhases'
@@ -50,6 +52,7 @@ interface DialogState {
   open: boolean;
   mode: DialogMode;
   value: string;
+  rawValue?: string;
   path: string;
   menuItemId: string;
   personTypeDialogValues?: PersonTypeDialogValues;
@@ -71,6 +74,8 @@ interface AdminMenusCardProps {
     menuItemId: string,
     path: string,
     listType: ReorderableListType,
+    personTypeDialogValues?: PersonTypeDialogValues,
+    rawValue?: string,
   ) => void;
   onDeleteMenuItem: (
     value: string,

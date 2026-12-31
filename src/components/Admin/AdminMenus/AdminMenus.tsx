@@ -60,6 +60,7 @@ const AdminMenus = () => {
     path: string,
     listType: ReorderableListType,
     personTypeDialogValues?: PersonTypeDialogValues,
+    rawValue?: string,
   ) => {
     setDialogState({
       open: true,
@@ -69,6 +70,7 @@ const AdminMenus = () => {
       path,
       listType,
       personTypeDialogValues,
+      rawValue,
     });
   };
 

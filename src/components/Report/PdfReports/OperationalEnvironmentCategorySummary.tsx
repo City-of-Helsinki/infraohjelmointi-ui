@@ -150,13 +150,14 @@ const CategorySummarySumRow: FC<ICategorySummarySumRowProps> = ({ categories }) 
 };
 
 const CategorySummaryRow: FC<ICategorySummaryRowProps> = ({ category }) => {
-  const categoryName = translateCategoryDescription(t, category.name);
+  const categoryCode = category.categoryValue ?? category.name;
+  const categoryName = translateCategoryDescription(t, categoryCode, category.name);
 
-  const categoryCodeStyles = category.name.includes('K5')
+  const categoryCodeStyles = categoryCode.includes('K5')
     ? [tableStyles.firstCell, tableStyles.cellK5]
     : tableStyles.firstCell;
 
-  const categoryNameStyles = category.name.includes('K5')
+  const categoryNameStyles = categoryCode.includes('K5')
     ? [tableStyles.descriptionCell, tableStyles.cellK5]
     : tableStyles.descriptionCell;
 
@@ -217,7 +218,7 @@ const CategorySummaryClasses: FC<ICategorySummaryProps> = ({ rows }) => {
           <Text style={tableStyles.euroValueCell}>{currentYear + 10}</Text>
         </View>
         {classRow.categories.map((category) => {
-          if (category.name.includes('K5')) {
+          if ((category.categoryValue ?? category.name).includes('K5')) {
             updateCategoryFiveTotals(categoryFiveTotal, category);
 
             tableRowsK5.push(<CategorySummaryRow category={category} key={category.id} />);

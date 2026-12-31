@@ -6,7 +6,7 @@ import Loader from '@/components/Loader';
 import { Search } from '@/components/Search';
 import { useAppDispatch, useAppSelector } from './hooks/common';
 import { Route, Routes } from 'react-router';
-import { getListsThunk } from './reducers/listsSlice';
+import { getListsThunk, selectLists } from './reducers/listsSlice';
 import {
   setCoordinationClasses,
   setForcedToFrameClasses,
@@ -61,6 +61,10 @@ import ConstructionHandoverContainer from './components/Project/ConstructionHand
 import MyWorkloadBaseView from './views/MyWorkloadView/MyWorkloadBaseView';
 import ProjectProgramme from './components/Project/ProjectProgramme/ProjectProgramme';
 import { MAINTENANCE_MODE } from './config/env';
+import { useGetTranslationOverridesQuery } from './api/translationOverrideApi';
+import { applyTranslationOverrides } from './utils/translationOverrides';
+import type { Language } from './i18n/language';
+import { useTranslation } from 'react-i18next';
 
 const LOADING_APP_ID = 'loading-app-data';
 
@@ -165,6 +169,12 @@ const App: FC = () => {
   const dispatch = useAppDispatch();
   const [appDataReady, setAppDataReady] = useState(false);
   const user = useAppSelector(selectUser);
+  const lists = useAppSelector(selectLists);
+  const { i18n } = useTranslation();
+  const translationLanguage = (i18n.resolvedLanguage ?? 'fi') as Language;
+  const { data: translationOverrides } = useGetTranslationOverridesQuery(translationLanguage, {
+    skip: !user,
+  });
   // The axios interceptor cancels API requests until a user with AD groups is loaded.
   const isUserReady = !!user && user.ad_groups.length > 0;
 
@@ -178,6 +188,10 @@ const App: FC = () => {
   });
 
   useUpdateEvents();
+
+  useEffect(() => {
+    applyTranslationOverrides(translationOverrides, lists, translationLanguage);
+  }, [translationOverrides, lists, translationLanguage]);
 
   // Initialize states that are used everywhere in the app
   useEffect(() => {

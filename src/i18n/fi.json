@@ -9,7 +9,7 @@
   },
   "lang": {
     "fi": "FI",
-    "se": "SE",
+    "sv": "SV",
     "inFinnish": "Suomeksi",
     "inSwedish": "På Svenska"
   },
@@ -780,6 +780,7 @@
       "reorderError": "Rivien järjestäminen epäonnistui",
       "addMenuItemSuccess": "Uusi arvo lisätty",
       "editMenuItemSuccess": "Tallennettu onnistuneesti!",
+      "tooltipSaveSuccess": "Infoteksti tallennettu",
       "deleteMenuItemSuccess": "Arvo poistettu onnistuneesti!",
       "sendSuccess": "Lähetys onnistui",
       "patchSuccess": "Muokkaus onnistui",
@@ -810,6 +811,7 @@
     "message": {
       "projectUpdated": "Hankkeen tietoja päivitettiin",
       "formSaveSuccess": "Lomake tallennettu onnistuneesti.",
+      "tooltipSaveSuccess": "Infoteksti tallennettiin onnistuneesti.",
       "formSaveError": "Lomakkeen tallennus ei onnistunut.",
       "pwProjectNotFound": "Hankekortille merkittyä PW-hanketunnusta ei löydy – poista tai muokkaa PW-hanketunnus.",
       "pwLinkNotConfirmed": "PW-hanketunnusta ei tallennettu, koska yhdistettyä PW-hanketta ei vahvistettu. Syötä PW-hanketunnus uudelleen.",
@@ -959,6 +961,7 @@
   "projectHashTags": "Hankkeen tunnisteet",
   "popularHashTags": "Suosituimmat tunnisteet",
   "save": "Tallenna",
+  "reset": "Palauta oletusarvo",
   "saveChanges": "Tallenna muutokset",
   "saveVersion": "Tallenna versio",
   "saveInformation": "Tallenna tiedot",
@@ -1232,6 +1235,7 @@
       },
       "listType": {
         "categories": "Kategoria",
+        "priorities": "Prioriteetit",
         "types": "Hankkeen tyyppi",
         "programs": "Hankeohjelma",
         "phases": "Hankkeen vaihe",
@@ -1248,6 +1252,23 @@
       },
       "tableEmptyText": "Valikossa ei ole vielä vaihtoehtoja. Lisää uusi valinta aloittaaksesi.",
       "sideNavigationToggleButton": "Navigoi valikkoon"
+    },
+    "translations": {
+      "label": "Nimi",
+      "description": "Kuvaus",
+      "code": "Käännösavain",
+      "listType": "Valikko",
+      "categoryTooltip": "Kategorian infoteksti",
+      "boldTooltipHint": "Lihavoi teksti kirjoittamalla **teksti**.",
+      "tooltipRequired": "Kirjoita infoteksti.",
+      "tooltipTooManyParagraphs": "Infotekstissä voi olla enintään 30 kappaletta.",
+      "tooltipTooManySegments": "Yhdessä kappaleessa on liikaa lihavointeja. Vähennä lihavointeja tai jaa teksti useampaan kappaleeseen.",
+      "tooltipHtmlNotAllowed": "Infoteksti ei voi sisältää merkkejä < tai >.",
+      "tooltipTooLong": "Infotekstissä voi olla enintään 10 000 merkkiä.",
+      "tooltipSaveError": "Infotekstin tallennus epäonnistui. Yritä uudelleen.",
+      "tooltipResetError": "Infotekstin palautus epäonnistui. Yritä uudelleen.",
+      "saveDescription": "Tallenna kuvaus",
+      "resetDescription": "Palauta kuvaus"
     },
     "auditlog": {
       "name": "Muutoshistoria",

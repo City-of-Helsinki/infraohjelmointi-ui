@@ -34,8 +34,18 @@ describe('PdfReports', () => {
     Reports.OperationalEnvironmentAnalysisForcedToFrame,
   ])('translates known categories and preserves literal names in %s PDF and CSV', async (type) => {
     await i18n.changeLanguage('fi');
+    const newCategoryCode = 'NEW_REPORT_CATEGORY';
+    const newCategoryLabel = 'New category label';
+    const newCategoryDescription = 'New category description';
+    i18n.addResource('fi', 'translation', `option.${newCategoryCode}`, newCategoryLabel);
+    i18n.addResource(
+      'fi',
+      'translation',
+      `projectData.category.${newCategoryCode}`,
+      newCategoryDescription,
+    );
     const customValues = ['K.1', 'S.tara', 'Custom.category', 'A {{name}} $t(option.design)'];
-    const categories = ['K1', 'K51', 'design', ...customValues].map((value) =>
+    const categories = ['K1', 'K51', 'design', newCategoryCode, ...customValues].map((value) =>
       createListItem(value),
     );
     const leaf: IPlanningRow = {
@@ -85,6 +95,8 @@ describe('PdfReports', () => {
     render(<OperationalEnvironmentCategorySummary rows={summary} />);
     expect(screen.getByText(fi.projectData.category.K1)).toBeInTheDocument();
     expect(screen.getByText(fi.projectData.category.K51)).toBeInTheDocument();
+    expect(screen.getByText(newCategoryLabel)).toBeInTheDocument();
+    expect(screen.getByText(newCategoryDescription)).toBeInTheDocument();
     expect(screen.getAllByText(fi.option.design)).toHaveLength(2);
     customValues.forEach((value) => expect(screen.getAllByText(value)).toHaveLength(2));
 
@@ -94,6 +106,12 @@ describe('PdfReports', () => {
     );
     expect(csv).toContainEqual(
       expect.objectContaining({ Koodi: 'K5.1', 'Luokka kuvaajaan': fi.projectData.category.K51 }),
+    );
+    expect(csv).toContainEqual(
+      expect.objectContaining({
+        Koodi: newCategoryLabel,
+        'Luokka kuvaajaan': newCategoryDescription,
+      }),
     );
     expect(csv).toContainEqual(
       expect.objectContaining({ Koodi: fi.option.design, 'Luokka kuvaajaan': fi.option.design }),

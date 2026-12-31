@@ -5,6 +5,8 @@ const mockI18next = () => ({
     return {
       t: (str: string) => str,
       i18n: {
+        language: 'fi',
+        resolvedLanguage: 'fi',
         // eslint-disable-next-line @typescript-eslint/no-empty-function
         changeLanguage: () => new Promise(() => {}),
       },

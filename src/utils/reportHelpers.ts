@@ -39,7 +39,7 @@ import {
 } from '@/components/Report/common';
 import { IProjectSapCost } from '@/interfaces/sapCostsInterfaces';
 import { parseCurrency } from './currencyUtils';
-import { translateCategoryDescription, translateOption } from './optionTranslation';
+import { translateCategoryDescription, translateListItem } from './optionTranslation';
 
 interface IYearCheck {
   planningStart: number;
@@ -417,14 +417,14 @@ export const getIsGroupOnSchedule = (projects: IProject[]): string => {
 };
 
 const getBudgetOverrunReason = (
-  budgetOverrunReason: string | undefined,
+  budgetOverrunReason: IListItem | undefined,
   otherReason: string | undefined,
 ): string => {
-  if (budgetOverrunReason) {
-    if (budgetOverrunReason === 'otherReason') {
+  if (budgetOverrunReason?.value) {
+    if (budgetOverrunReason.value === 'otherReason') {
       return otherReason ?? '';
     } else {
-      return translateOption(t, budgetOverrunReason);
+      return translateListItem(t, budgetOverrunReason);
     }
   }
   return '';
@@ -514,7 +514,7 @@ const convertToStrategyAndForecastReportProjects = (
       costForecastDeviation: costForecastDeviation, // Poikkeama
       projectManager: p.personPlanning?.lastName ?? t('report.strategy.projectManagerMissing'),
       budgetOverrunReason: getBudgetOverrunReason(
-        p.budgetOverrunReason?.value,
+        p.budgetOverrunReason,
         p.otherBudgetOverrunReason,
       ),
       januaryStatus: getStrategyReportProjectPhasePerMonth(type, p, 1, year),
@@ -599,7 +599,7 @@ const convertToConstructionReportProjects = (
         keurToMillion(p.finances.budgetProposalCurrentYearPlus2) ?? '',
       isProjectOnSchedule: getIsProjectOnSchedule(p.budgetOverrunReason?.value, p.onSchedule),
       budgetOverrunReason: getBudgetOverrunReason(
-        p.budgetOverrunReason?.value,
+        p.budgetOverrunReason,
         p.otherBudgetOverrunReason,
       ),
       costForcedToFrameBudget: keurToMillion(costForcedToFrameBudget), // Ennuste
@@ -648,10 +648,7 @@ export const convertToGroupValues = (
 
     if (p.budgetOverrunReason) {
       const separator = budgetOverrunReasons !== '' ? '\n' : '';
-      const reason = getBudgetOverrunReason(
-        p.budgetOverrunReason?.value,
-        p.otherBudgetOverrunReason,
-      );
+      const reason = getBudgetOverrunReason(p.budgetOverrunReason, p.otherBudgetOverrunReason);
       budgetOverrunReasons += `${separator}${p.name}: ${reason}`;
     }
   }
@@ -882,7 +879,8 @@ const getExtraRows = (project: IPlanningRow, categoriesFromSlice: IListItem[] | 
         plannedBudgets: {},
         plannedBudgetsForCategories: getPlannedBudgetsByCategories(project, key.value),
         id: `category-${key.id}-${project.id}`,
-        name: translateOption(t, key.value),
+        name: translateListItem(t, key),
+        categoryValue: key.value,
         projects: [],
         type: 'category',
       });
@@ -1912,6 +1910,7 @@ const getOperationalEnvironmentAnalysisSummaryData = (
       categories.push({
         id: row.id,
         name: row.name,
+        categoryValue: row.categoryValue,
         type: row.type,
         data: {
           costForecast: row.plannedBudgetsForCategories?.plannedCostForecast ?? 0,
@@ -2252,10 +2251,10 @@ export const operationalEnvironmentAnalysisTableRows = (
         {};
 
       masterClass.categories.forEach((category) => {
-        const name = category.name;
+        const name = category.categoryValue ?? category.name;
 
         if (!cleanClassData[name]) {
-          cleanClassData[name] = { ...category, id: `${masterClass.id}-${category.name}-sum` };
+          cleanClassData[name] = { ...category, id: `${masterClass.id}-${name}-sum` };
         } else {
           Object.keys(category.data).forEach((keyString) => {
             const key = keyString as keyof IOperationalEnvironmentAnalysisSummaryCategoryRowData;
@@ -2661,7 +2660,11 @@ const generateSummaryRows = (summaryData: IOperationalEnvironmentAnalysisSummary
     };
 
     classRow.categories.forEach((category) => {
-      const categoryName = translateCategoryDescription(t, category.name);
+      const categoryName = translateCategoryDescription(
+        t,
+        category.categoryValue ?? category.name,
+        category.name,
+      );
 
       const tempRow = {
         name: category.name,
@@ -2679,7 +2682,7 @@ const generateSummaryRows = (summaryData: IOperationalEnvironmentAnalysisSummary
         initial7: category.data.initial7,
       };
 
-      if (category.name.includes('K5')) {
+      if ((category.categoryValue ?? category.name).includes('K5')) {
         updateCategoryFiveTotals(categoryFiveTotal, category);
 
         categoryRowsK5.push(tempRow);
