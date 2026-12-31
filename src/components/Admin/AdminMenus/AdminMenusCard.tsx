@@ -21,7 +21,7 @@ const AdminMenusCard: FC<AdminMenusCardProps> = ({
   onAddMenuItem,
   onDeleteMenuItem,
 }) => {
-  const { t } = useTranslation();
+  const { t } = useTranslation(undefined, { bindI18nStore: 'added' });
 
   const listOfAvailableItemsForListType = useAppSelector(
     (state: RootState) => state.lists[listType as keyof IListState],

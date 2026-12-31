@@ -62,6 +62,7 @@ const TooltipEditorForm: FC<TooltipEditorProps> = ({ name, label, tooltipHtml })
         target: { targetType: 'tooltip', name },
         reset: true,
       }).unwrap();
+      setTooltip(tooltipParagraphsToText(htmlTooltipToParagraphs(tooltipHtml)));
     } catch {
       setError('adminFunctions.translations.tooltipResetError');
     }
