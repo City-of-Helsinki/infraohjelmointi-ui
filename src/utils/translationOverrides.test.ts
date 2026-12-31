@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import i18n from 'i18next';
 import { setupStore } from '@/store';
+import { translateListItem } from './optionTranslation';
 import {
   applyTranslationOverrides,
   getTooltipValidationError,
@@ -82,5 +83,51 @@ describe('translation description overrides', () => {
     expect(i18n.getResource('fi', 'translation', 'tooltips.priority.high')).toBe(
       'Custom high priority description',
     );
+  });
+});
+
+describe('translation label overrides', () => {
+  const lists = {
+    ...setupStore().getState().lists,
+    constructionPhases: [{ id: 'construction-phase-id', value: 'construction' }],
+    phases: [{ id: 'phase-id', value: 'construction' }],
+  };
+  const tFi = i18n.getFixedT('fi');
+  const tSv = i18n.getFixedT('sv');
+
+  it('applies a label only to the overridden item, not to other items with the same value', () => {
+    applyTranslationOverrides(
+      { listLabels: { constructionPhases: { 'construction-phase-id': 'Custom label' } } },
+      lists,
+      'fi',
+    );
+
+    expect(translateListItem(tFi, lists.constructionPhases[0])).toBe('Custom label');
+    expect(translateListItem(tFi, lists.phases[0])).toBe('Rakentaminen');
+    expect(translateListItem(tFi, { id: 'hidden-copy-id', value: 'construction' })).toBe(
+      'Rakentaminen',
+    );
+  });
+
+  it('does not show an override in another language', () => {
+    applyTranslationOverrides(
+      { listLabels: { constructionPhases: { 'construction-phase-id': 'Custom label' } } },
+      lists,
+      'fi',
+    );
+    applyTranslationOverrides(undefined, lists, 'sv');
+
+    expect(translateListItem(tSv, lists.constructionPhases[0])).not.toBe('Custom label');
+  });
+
+  it('removes a label override when it is no longer returned', () => {
+    applyTranslationOverrides(
+      { listLabels: { constructionPhases: { 'construction-phase-id': 'Custom label' } } },
+      lists,
+      'fi',
+    );
+    applyTranslationOverrides({}, lists, 'fi');
+
+    expect(translateListItem(tFi, lists.constructionPhases[0])).toBe('Rakentaminen');
   });
 });

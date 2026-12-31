@@ -4,7 +4,7 @@ import { HookFormControlType, HookFormRulesType } from '@/interfaces/formInterfa
 import { Select as HDSSelect } from 'hds-react';
 import { useTranslation } from 'react-i18next';
 import optionIcon from '@/utils/optionIcon';
-import { translateOption as translateOptionLabel } from '@/utils/optionTranslation';
+import { translateListItem } from '@/utils/optionTranslation';
 import TextField from './TextField';
 
 type Option = { value: string; label: string };
@@ -59,7 +59,7 @@ const SelectField: FC<ISelectFieldProps> = ({
         return option;
       }
 
-      const translatedLabel = translateOptionLabel(t, option.label);
+      const translatedLabel = translateListItem(t, { id: option.value, value: option.label });
 
       return { value: option.value, label: translatedLabel };
     },

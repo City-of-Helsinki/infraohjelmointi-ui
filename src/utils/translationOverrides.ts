@@ -7,7 +7,11 @@ import {
   ITranslationOverrides,
   TranslationOverrideListType,
 } from '@/interfaces/translationOverrideInterfaces';
-import { getListDescriptionTranslationPath, supportsListDescription } from './optionTranslation';
+import {
+  getListDescriptionTranslationPath,
+  LIST_LABEL_OVERRIDE_NAMESPACE,
+  supportsListDescription,
+} from './optionTranslation';
 import type { Language } from '@/i18n/language';
 import { IListState } from '@/reducers/listsSlice';
 
@@ -151,22 +155,27 @@ export const applyTranslationOverrides = (
   language: Language,
 ) => {
   const locale = language;
-  const translations = language === 'sv' ? translationSV : translationFI;
-  i18n.addResourceBundle(locale, 'translation', translations, true, true);
+  // Reset every language to its base translations, so removed overrides do not linger and an
+  // override saved for one language never shows in another through the fallback language.
+  (
+    [
+      ['fi', translationFI],
+      ['sv', translationSV],
+    ] as const
+  ).forEach(([lng, translations]) => {
+    i18n.removeResourceBundle(lng, 'translation');
+    i18n.addResourceBundle(lng, 'translation', translations, true, true);
+  });
   if (!overrides) return;
 
   const resource: Record<string, unknown> = {};
-  const optionResource: Record<string, string> = {};
+  const labelResource: Record<string, string> = {};
 
-  Object.entries(overrides.listLabels ?? {}).forEach(([listType, labels]) => {
-    const items = lists[listType as keyof IListState];
-    if (!Array.isArray(items)) return;
-
-    items.forEach((item) => {
-      if ('value' in item) {
-        const label = labels[String(item.id)];
-        if (label) optionResource[item.value] = label;
-      }
+  // Labels are keyed by item ID so that an override never leaks to other items sharing the
+  // same value (items in other lists, or hidden historical copies).
+  Object.values(overrides.listLabels ?? {}).forEach((labels) => {
+    Object.entries(labels).forEach(([itemId, label]) => {
+      if (label) labelResource[itemId] = label;
     });
   });
 
@@ -185,7 +194,7 @@ export const applyTranslationOverrides = (
     });
   });
 
-  if (Object.keys(optionResource).length) resource.option = optionResource;
+  if (Object.keys(labelResource).length) resource[LIST_LABEL_OVERRIDE_NAMESPACE] = labelResource;
 
   if (overrides.selectTooltips?.category) {
     resource.projectForm = {

@@ -48,5 +48,22 @@ export const translateListDescription = (
 export const translateOption = (t: TFunction, value: string): string =>
   translateOrOriginal(t, `option.${value}`, value);
 
+export const LIST_LABEL_OVERRIDE_NAMESPACE = 'listLabelOverride';
+
+export const getListLabelOverrideKey = (itemId: string) =>
+  `${LIST_LABEL_OVERRIDE_NAMESPACE}.${itemId}`;
+
+export const translateListItem = (
+  t: TFunction,
+  item: { id?: string | null; value: string },
+): string => {
+  if (item.id) {
+    const key = getListLabelOverrideKey(item.id);
+    const override = t(key, { defaultValue: missingTranslation, nsSeparator: false });
+    if (override !== missingTranslation && override !== key) return override;
+  }
+  return translateOption(t, item.value);
+};
+
 export const translateCategoryDescription = (t: TFunction, name: string, fallback = name): string =>
   translateListDescription(t, 'categories', name, fallback);

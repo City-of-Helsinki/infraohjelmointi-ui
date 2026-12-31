@@ -2,7 +2,7 @@ import { TFunction } from 'i18next';
 import { IListItem } from '@/interfaces/common';
 import { MyWorkloadTableRow, MyWorkloadTaskItem } from '@/interfaces/myWorkloadInterfaces';
 import { IProject, IProjectTask } from '@/interfaces/projectInterfaces';
-import { translateOption } from './optionTranslation';
+import { translateListItem } from './optionTranslation';
 import {
   formatMyWorkloadDateForDisplay,
   normalizeMyWorkloadDate,
@@ -60,7 +60,7 @@ export const mapProjectToMyWorkloadTask = (
     planningPeriod: formatPeriod(project.estPlanningStart, project.estPlanningEnd),
     constructionPeriod: formatPeriod(project.estConstructionStart, project.estConstructionEnd),
     constructionProcurementMethod: project.constructionProcurementMethod?.value
-      ? translateOption(t, project.constructionProcurementMethod.value)
+      ? translateListItem(t, project.constructionProcurementMethod)
       : unavailableText,
     taskDescription: t(`myWorkloadView.tasks.taskDescription.${project.taskType}`),
     taskType: project.taskType,

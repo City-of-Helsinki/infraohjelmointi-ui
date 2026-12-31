@@ -14,7 +14,7 @@ import { useProjectPhaseValidation } from '@/hooks/useProjectValidation';
 import TooltipWrapper from '../HoverTooltip/TooltipWrapper';
 import { PatchProjectTrigger } from './ProjectCell';
 import { useTranslation } from 'react-i18next';
-import { translateOption } from '@/utils/optionTranslation';
+import { translateListItem } from '@/utils/optionTranslation';
 
 const PRIORITY_VALUE_MAP: Record<string, string> = {
   high: '1',
@@ -140,7 +140,7 @@ const ProjectHead: FC<IProjectHeadProps> = ({ project, sums, isReadOnly, patchPr
           <div>
             {project.category && (
               <CustomTag
-                text={translateOption(t, project.category.value)}
+                text={translateListItem(t, project.category)}
                 weight={'light'}
                 id={`category-${project.id}`}
               />

@@ -20,7 +20,11 @@ import {
   useSaveTranslationOverridesMutation,
 } from '@/api/translationOverrideApi';
 import { getListsThunk } from '@/reducers/listsSlice';
-import { supportsListDescription, translateListDescription } from '@/utils/optionTranslation';
+import {
+  LIST_LABEL_OVERRIDE_NAMESPACE,
+  supportsListDescription,
+  translateListDescription,
+} from '@/utils/optionTranslation';
 import {
   ITranslationOverrideRequest,
   TranslationOverrideListType,
@@ -113,17 +117,14 @@ const AddOrEditMenuItemDialog: FC<ModifyMenuItemDialogProps> = ({
         }
         await saveTranslationOverrides({ overrides }).unwrap();
 
-        const rawValue = dialogState.rawValue;
-        if (rawValue) {
-          i18n.addResourceBundle(
-            translationLanguage,
-            'translation',
-            { option: { [rawValue]: menuItemName.trim() } },
-            true,
-            true,
-          );
-          i18n.emit('languageChanged', translationLanguage);
-        }
+        i18n.addResourceBundle(
+          translationLanguage,
+          'translation',
+          { [LIST_LABEL_OVERRIDE_NAMESPACE]: { [editableItemId]: menuItemName.trim() } },
+          true,
+          true,
+        );
+        i18n.emit('languageChanged', translationLanguage);
 
         dispatch(
           translationOverrideApi.util.updateQueryData(
@@ -133,7 +134,7 @@ const AddOrEditMenuItemDialog: FC<ModifyMenuItemDialogProps> = ({
               const listType = dialogState.listType as TranslationOverrideListType;
               draft.listLabels ??= {};
               draft.listLabels[listType] ??= {};
-              if (rawValue) draft.listLabels[listType][editableItemId] = menuItemName.trim();
+              draft.listLabels[listType][editableItemId] = menuItemName.trim();
 
               if (supportsDescription) {
                 draft.listDescriptions ??= {};
@@ -187,7 +188,6 @@ const AddOrEditMenuItemDialog: FC<ModifyMenuItemDialogProps> = ({
     dialogMessages.submitSuccessMessage,
     dialogState.mode,
     dialogState.listType,
-    dialogState.rawValue,
     editableItemId,
     translationLanguage,
     i18n,
